@@ -5,6 +5,7 @@ A static site: no build step, no dependencies. Everything is in `index.html`.
 ```
 index.html          the whole app (CONFIG block at the top of the script)
 data/lineups.json   published lineups (start empty: [])
+data/regions.json   named map regions used to auto-title lineups (start empty: [])
 img/maps/*.png      map backgrounds (replace with real minimaps, keep the file names)
 img/lineups/        screenshots referenced by lineups.json
 ```
@@ -35,6 +36,15 @@ Alternatives with the same workflow: Cloudflare Pages, Netlify, GitLab Pages (al
 
 Other people can send you lineups as share codes (Discord is fine). Paste them under
 **Admin → Bulk import**, then export and commit.
+
+## Regions and titles
+
+Lineups have no typed name. The title is generated as "start region → end region" from named
+rectangles on each map. Add them in **Admin → Regions** (drag a box, name it, add). Smaller regions
+win where boxes overlap, and titles update everywhere automatically. To keep regions in Git, copy the
+entries from your browser's saved regions into `data/regions.json` as
+`[{"map":"ascent","name":"A Main","x":40,"y":50,"w":30,"h":40}]` (values are 0-100 map units,
+multiples of the grid size). Optional "time to land" is a `"time": 1.4` field (seconds).
 
 ## Change graphics
 
