@@ -39,12 +39,36 @@ Other people can send you lineups as share codes (Discord is fine). Paste them u
 
 ## Regions and titles
 
-Lineups have no typed name. The title is generated as "start region → end region" from named
-rectangles on each map. Add them in **Admin → Regions** (drag a box, name it, add). Smaller regions
-win where boxes overlap, and titles update everywhere automatically. To keep regions in Git, copy the
-entries from your browser's saved regions into `data/regions.json` as
-`[{"map":"ascent","name":"A Main","x":40,"y":50,"w":30,"h":40}]` (values are 0-100 map units,
-multiples of the grid size). Optional "time to land" is a `"time": 1.4` field (seconds).
+Lineups have no typed name. The title is generated as "start region → end region" from named,
+painted areas on each map. Open **Regions** in the header, pick a map, paint over the map with the
+brush (right-click erases), name it and save. Use Edit in the list to repaint one. Titles update
+everywhere automatically. Regions are stored as rows of grid cells: `{"map":"ascent","name":"A Main","spans":[[row,firstCell,lastCell],...]}`.
+Older rectangle regions (`x,y,w,h`) still load. "Time to land" is an optional `"time": 1.4` field (seconds).
+
+## Publish from the website (no manual file editing)
+
+In the site, open **Admin → Publish to GitHub**, enter `owner/repo`, the branch and a token, and press
+**Commit lineups & regions**. It writes `data/lineups.json`, `data/regions.json` and any screenshots
+(as `img/lineups/*.jpg`) straight to your repository using the GitHub API. GitHub Pages then redeploys.
+
+Create the token at GitHub → Settings → Developer settings → Fine-grained personal access tokens:
+- Repository access: **only** this repository
+- Permissions: **Contents: Read and write** (nothing else)
+- Expiration: short (30 to 90 days)
+
+Rules for keeping it safe:
+- Never paste the token into `index.html` or commit it. Anything in the site files is public.
+- The token is kept in your browser (session only unless you tick "Remember"). Use a device you control.
+- `index.html` ships with a Content-Security-Policy that only lets the page talk to itself and
+  `api.github.com`. Keep it if you edit the file.
+- This is for **you**, the owner. Do not build a flow where visitors' browsers use your token.
+
+## Letting visitors submit
+
+GitHub Pages cannot receive submissions, and visitors must never get your token. Options:
+- Visitors copy a **share code** and send it to you (Discord is fine); you import it under Admin → Bulk import, then publish.
+- A tiny serverless function (Cloudflare Workers, Netlify Functions) that holds the token as a secret,
+  validates the submission with the same rules as `sanitize()`, and opens a pull request or issue for you to review.
 
 ## Change graphics
 

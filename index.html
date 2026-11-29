@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <title>Brimstone Lineups</title>
 <style>
 /* ===== THEME TOKENS: change colors here ===== */
@@ -105,7 +106,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .ln .h{stroke:transparent;stroke-width:3}
 .rad{fill:var(--fire);fill-opacity:.2;stroke:var(--fire);stroke-width:.4;pointer-events:none}
 .dl{stroke:var(--draw);stroke-width:.9;fill:none;stroke-linecap:round;pointer-events:none}
-.reg{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.3);stroke-width:.25;stroke-dasharray:1 .8;pointer-events:none}
+.reg{fill:rgba(255,255,255,.14);stroke:none;pointer-events:none}
+.reg.draft{fill:rgba(255,106,61,.4)}
 .rl{font-size:2.2px;fill:#e8edf2;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-weight:700}
 #lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.86);display:grid;place-items:center;cursor:zoom-out}
 .lbbox{position:relative;width:min(94vw,calc(88vh*1.6));aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#222}
@@ -114,12 +116,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .page-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .page-head h1{margin:0;font-size:22px}
 .pill2{padding:3px 10px;border-radius:999px;background:var(--surf2);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.rcols{grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h2{margin:0 0 12px;font-size:18px}
 .f-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
-input[type=text],input[type=search],input[type=number],textarea{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input[type=text],input[type=search],input[type=number],input[type=password],textarea{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
 label.chk{flex-direction:row;align-items:center;gap:8px;align-self:end;padding-bottom:8px;color:var(--ink)}
 .f-block{margin:14px 0}.f-block>b{display:block;margin-bottom:6px}
 .fmap{width:min(100%,460px);aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);cursor:crosshair}
@@ -138,7 +141,7 @@ label.chk{flex-direction:row;align-items:center;gap:8px;align-self:end;padding-b
 .flt{display:flex;gap:8px;margin-bottom:8px}
 .note{font-size:13px;color:var(--mut);margin-top:8px}
 details{margin:10px 0}summary{cursor:pointer;font-weight:600}
-@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}.stage{width:100%;aspect-ratio:1}.panel{overflow:visible}.cols{grid-template-columns:1fr}.pill{display:none}}
+@media(max-width:900px){.rcols{grid-template-columns:1fr!important}main{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}.stage{width:100%;aspect-ratio:1}.panel{overflow:visible}.cols{grid-template-columns:1fr}.pill{display:none}}
 </style>
 </head>
 <body>
@@ -149,6 +152,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600}
 <div class="sp"></div>
 <button class="btn" id="repBtn" aria-pressed="false">★ Repertoire <span class="badge" id="favN"></span></button>
 <button class="btn primary" id="addBtn">+ Add lineup</button>
+<button class="btn" id="regPageBtn" hidden>Regions</button>
 <button class="btn" id="adminBtn" hidden>Admin</button>
 </header>
 <main id="app">
@@ -184,14 +188,15 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600}
 </section>
 
 <section class="page" id="admin" hidden>
-<div class="page-head"><button class="btn" data-back>‹ Back to map</button><h1>Admin</h1><span class="pill2" id="admMode"></span></div>
+<div class="page-head"><button class="btn" data-back>‹ Back to map</button><h1>Admin</h1><button class="btn" id="admReg">Regions</button><span class="pill2" id="admMode"></span></div>
 <div class="cols">
 <div>
-<div class="card"><h2>Regions</h2><div class="mut" style="margin-bottom:8px">Drag a box on the map, name it, then add it. Lineup titles update automatically (start region → end region). Smaller regions win where they overlap.</div>
-<label>Map<select id="rMap"></select></label>
-<div class="fmap" id="rMapBox" style="margin-top:8px"><svg id="rSvg" viewBox="0 0 100 100"></svg></div>
-<div class="acts" style="margin-top:8px"><input type="text" id="rName" maxlength="30" placeholder="Region name, e.g. A Main" style="flex:1;min-width:140px"><button class="btn primary sm" id="rAdd" disabled>Add region</button></div><div class="mut" id="rMsg"></div>
-<div id="rList" style="margin-top:8px"></div></div>
+<div class="card" id="ghCard"><h2>Publish to GitHub</h2>
+<div class="f-row"><label>Repository<input type="text" id="ghRepo" placeholder="you/brimstone-lineups"></label><label>Branch<input type="text" id="ghBranch" placeholder="main"></label></div>
+<label>Fine-grained token<input type="password" id="ghTok" autocomplete="off" placeholder="github_pat_…"></label>
+<label class="chk" style="margin-top:6px"><input type="checkbox" id="ghRem"> Remember token on this device</label>
+<div class="acts" style="margin-top:8px"><button class="btn primary" id="ghGo">Commit lineups &amp; regions</button></div><div class="note" id="ghMsg"></div>
+<div class="note">Use a token limited to this one repository with only “Contents: Read and write”. It stays in this browser and is never written into the site files.</div></div>
 <div class="card" id="queueCard" hidden><h2>Waiting for review <span class="badge" id="qN"></span></h2><div id="qList"></div></div>
 <div class="card"><h2>Tools</h2>
 <div class="acts"><button class="btn sm" id="expBtn">Export lineups.json</button></div>
@@ -204,6 +209,20 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600}
 <div class="elist" id="eList"></div><div class="note" id="eNote"></div></div>
 </div>
 </section>
+<section class="page" id="regionsview" hidden>
+<div class="page-head"><button class="btn" data-back>‹ Back to map</button><h1>Regions</h1><span class="pill2" id="regMode"></span></div>
+<div class="cols rcols">
+<div class="fmap" id="rMapBox" style="width:min(100%,760px)"><svg id="rSvg" viewBox="0 0 100 100"></svg></div>
+<div>
+<div class="card"><h2>Paint a region</h2>
+<label>Map<select id="rMap"></select></label>
+<div class="acts" style="margin:10px 0;align-items:center"><button class="btn sm" data-rtool="paint" aria-pressed="true">Paint</button><button class="btn sm" data-rtool="erase" aria-pressed="false">Erase</button><label style="flex-direction:row;align-items:center;gap:8px;margin-left:6px">Brush <input type="range" id="rBrush" min="1" max="8" value="2" style="width:110px"><span id="rBv">2</span></label></div>
+<div class="note" style="margin:0 0 8px">Paint over the map with the mouse or a finger. Right-click erases. Then name it and save. Edit an existing region from the list to repaint it.</div>
+<input type="text" id="rName" maxlength="30" placeholder="Region name, e.g. A Main">
+<div class="acts" style="margin-top:8px"><button class="btn primary" id="rAdd" disabled>Save region</button><button class="btn" id="rClear">Clear</button><span class="mut" id="rMsg" style="align-self:center"></span></div></div>
+<div class="card"><h2>Regions on this map</h2><div id="rList"></div>
+<div class="acts" style="margin-top:8px"><button class="btn sm" id="rExp">Copy regions.json</button></div><textarea id="rOut" rows="4" readonly hidden style="margin-top:8px;font:12px ui-monospace,Menlo,Consolas,monospace"></textarea></div>
+</div></div></section>
 <div id="lb" hidden role="dialog" aria-label="Enlarged image"><div class="lbbox" id="lbBox"></div></div>
 <script>
 (function(){
@@ -216,6 +235,7 @@ var CONFIG={
   radiusM:4.5,       /* molly radius in metres */
   maxShapes:6,       /* max circles/lines per aim image */
   maxTitle:60,
+  github:{repo:'',branch:'main'},   /* default repo/branch for Admin → Publish to GitHub */
   maxPending:10,     /* max waiting submissions per user */
   img:{max:900,quality:.72,maxSource:8e6,maxDataUrl:180000},
   /* Fire icon: a 24x24 path. Replace the string to change the target icon everywhere. */
@@ -263,6 +283,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function num(v,a,b,d){v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d}
 function txt(s,n){return String(s==null?'':s).replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,n)}
 function snap(p){var a=Math.min(99.99,Math.max(0,p[0])),b=Math.min(99.99,Math.max(0,p[1])),g=CONFIG.grid;return [Math.floor(a/g)*g+g/2,Math.floor(b/g)*g+g/2]}
+function hs(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
 function key(p){return p[0]+','+p[1]}
 function pt(p){return Array.isArray(p)&&p.length===2&&isFinite(+p[0])&&isFinite(+p[1])?snap([+p[0],+p[1]]):null}
 function rid(){return Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36)}
@@ -274,7 +295,7 @@ if(DATA_RE.test(v)&&v.length<=CONFIG.img.maxDataUrl*1.4)o[k]=v;else if(BLOB_RE.t
 function cleanTime(v){if(v===null||v===undefined||v==='')return null;v=+v;return isFinite(v)&&v>=0&&v<=20?Math.round(v*10)/10:null}
 function sanitize(x,src){if(!x||typeof x!=='object')return null;var map=String(x.map),site=String(x.site);if(!MAPS[map]||!MAPS[map].sites.some(function(s){return s[0]===site}))return null;
 var f=pt(x.from),t=pt(x.to);if(!f||!t)return null;
-return {id:ID_RE.test(String(x.id))?String(x.id):'c'+rid(),map:map,site:site,from:f,to:t,jump:x.jump===true||x.jump===1,time:cleanTime(x.time),marks:cleanMarks(x.marks),imgs:cleanImgs(x.images||x.imgs,src),votes:0,src:src||'db'}}
+return {id:(typeof x.id==='string'&&ID_RE.test(x.id))?x.id:'c'+rid(),map:map,site:site,from:f,to:t,jump:x.jump===true||x.jump===1,time:cleanTime(x.time),marks:cleanMarks(x.marks),imgs:cleanImgs(x.images||x.imgs,src),votes:0,src:src||'db'}}
 function strip(e){return {map:e.map,site:e.site,from:e.from,to:e.to,jump:e.jump,time:e.time,marks:e.marks,imgs:e.imgs}}
 /* images: always decoded and re-encoded to JPEG (drops metadata and odd payloads) */
 function reencode(src,max){return new Promise(function(res){var im=new Image();im.onload=function(){try{var w=Math.min(max||CONFIG.img.max,im.width),h=Math.max(1,Math.round(im.height*w/im.width)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',CONFIG.img.quality))}catch(e){res(null)}};im.onerror=function(){res(null)};im.src=src})}
@@ -297,28 +318,38 @@ var REGF=[],REGC={},FILE=[],CUSTOM={},PEND=[],L=[],byId={},BM={},DB=null,ASSETS=
 var fav=ld('bs_fav'),vote=ld('bs_vote');
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function rebuild(){L=FILE.concat(Object.keys(CUSTOM).map(function(k){return CUSTOM[k]}));byId={};BM={};L.forEach(function(l){byId[l.id]=l;(BM[l.map]=BM[l.map]||[]).push(l)})}
+function rebuild(){var o={};FILE.forEach(function(e){o[e.id]=e});Object.keys(CUSTOM).forEach(function(k){o[k]=CUSTOM[k]});L=Object.keys(o).map(function(k){return o[k]});byId=o;BM={};L.forEach(function(l){(BM[l.map]=BM[l.map]||[]).push(l)})}
 function bm(m){return BM[m]||[]}
 function sc(l){return l.votes+(vote[l.id]||0)}
 function loadLocal(){var rc=ld('bs_regions');REGC={};Object.keys(rc).forEach(function(k){var r=cleanRegion(Object.assign({id:k},rc[k]),'db');if(r)REGC[r.id]=r});var c=ld('bs_custom');CUSTOM={};Object.keys(c).forEach(function(k){var e=sanitize(Object.assign({id:k},c[k]),'db');if(e)CUSTOM[e.id]=e})}
-function refresh(){rebuild();if(S.sel&&!byId[S.sel])S.sel=null;if(S.target&&!bm(S.map).some(function(l){return key(l.to)===S.target}))S.target=null;render();if(!$('#admin').hidden){drawEntries();drawRegions()}}
+function refresh(){rebuild();if(S.sel&&!byId[S.sel])S.sel=null;if(S.target&&!bm(S.map).some(function(l){return key(l.to)===S.target}))S.target=null;render();if(!$('#admin').hidden)drawEntries();if(!$('#regionsview').hidden)drawRegions()}
 function saveEntry(e){if(SHARED)return DB.collection('lineups').doc(e.id).set(strip(e));CUSTOM[e.id]=e;sv('bs_custom',CUSTOM);refresh();return Promise.resolve()}
 function removeEntry(l){if(SHARED)return DB.collection('lineups').doc(l.id).delete();delete CUSTOM[l.id];sv('bs_custom',CUSTOM);refresh();return Promise.resolve()}
 function submitPending(en){return USER.id().then(function(uid){var ref=DB.doc('pending/'+uid);return ref.get().then(function(s){var items=(s.exists&&s.data().items)||[];if(items.length>=CONFIG.maxPending)throw new Error('limit');var o=strip(en);o.sid=rid();items.push(o);return ref.set({items:items})})})}
 function dropPending(p){return DB.doc('pending/'+p.uid).get().then(function(s){var items=(s.exists&&s.data().items)||[];return DB.doc('pending/'+p.uid).set({items:items.filter(function(_,j){return j!==p.i})})})}
 
 /* =====================================================================
-   4b. REGIONS: named areas per map. Lineup titles are generated from them.
+   4b. REGIONS: painted cell areas per map. Lineup titles are generated from them.
    ===================================================================== */
-function cleanRegion(x,src){if(!x||typeof x!=='object')return null;var map=String(x.map),name=txt(x.name,30),g=CONFIG.grid;if(!MAPS[map]||!name)return null;
-var a=snap([num(x.x,0,99.9,0),num(x.y,0,99.9,0)]),X=a[0]-g/2,Y=a[1]-g/2,w=Math.max(g,Math.round(num(x.w,g,100,g)/g)*g),h=Math.max(g,Math.round(num(x.h,g,100,g)/g)*g);
-return {id:ID_RE.test(String(x.id))?String(x.id):'r'+rid(),map:map,name:name,x:X,y:Y,w:Math.min(w,100-X),h:Math.min(h,100-Y),src:src||'db'}}
-function regions(map){return REGF.concat(Object.keys(REGC).map(function(k){return REGC[k]})).filter(function(r){return r.map===map})}
-function regionAt(map,p){var b=null;regions(map).forEach(function(r){if(p[0]>=r.x&&p[0]<r.x+r.w&&p[1]>=r.y&&p[1]<r.y+r.h&&(!b||r.w*r.h<b.w*b.h))b=r});return b?b.name:''}
+function ncells(){return Math.round(100/CONFIG.grid)}
+function spansOf(c){var N=ncells(),out=[];for(var y=0;y<N;y++){var x=0;while(x<N){if(c[y*N+x]){var a=x;while(x<N&&c[y*N+x])x++;out.push([y,a,x-1])}else x++}}return out}
+function pathOf(sp){var g=CONFIG.grid;return sp.map(function(t){var w=(t[2]-t[1]+1)*g;return 'M'+t[1]*g+' '+t[0]*g+'h'+w+'v'+g+'h-'+w+'z'}).join('')}
+function cleanRegion(x,src){if(!x||typeof x!=='object')return null;var map=String(x.map),name=txt(x.name,30),g=CONFIG.grid,N=ncells();if(!MAPS[map]||!name)return null;var sp=[],raw_=x.spans||x.cells;
+if(Array.isArray(raw_)){raw_.slice(0,1500).forEach(function(t){if(!Array.isArray(t)||t.length!==3)return;var y=Math.round(+t[0]),a=Math.round(+t[1]),b=Math.round(+t[2]);if(y>=0&&y<N&&a>=0&&b<N&&a<=b)sp.push([y,a,b])})}
+else if(isFinite(+x.w)&&isFinite(+x.h)){var X=Math.floor(num(x.x,0,99.9,0)/g),Y=Math.floor(num(x.y,0,99.9,0)/g),W=Math.max(1,Math.round(+x.w/g)),H=Math.max(1,Math.round(+x.h/g));for(var yy=Y;yy<Math.min(N,Y+H);yy++)sp.push([yy,X,Math.min(N-1,X+W-1)])}
+if(!sp.length)return null;
+var set=new Uint8Array(N*N),n=0,sx=0,sy=0;sp.forEach(function(t){for(var i=t[1];i<=t[2];i++)if(!set[t[0]*N+i]){set[t[0]*N+i]=1;n++;sx+=i;sy+=t[0]}});
+var mx=sx/n,my=sy/n,best=1e9,lab=[0,0];sp.forEach(function(t){for(var i=t[1];i<=t[2];i++){var d=(i-mx)*(i-mx)+(t[0]-my)*(t[0]-my);if(d<best){best=d;lab=[i,t[0]]}}});
+return {id:(typeof x.id==='string'&&ID_RE.test(x.id))?x.id:'r'+rid(),map:map,name:name,spans:sp,n:n,set:set,d:pathOf(sp),lx:(lab[0]+.5)*g,ly:(lab[1]+.5)*g,hue:hs(name)%360,src:src||'db'}}
+function regPlain(r){return {id:r.id,map:r.map,name:r.name,spans:r.spans}}
+function regMapPlain(o){var p={};Object.keys(o).forEach(function(k){p[k]=regPlain(o[k])});return p}
+function allRegions(){var o={};REGF.forEach(function(r){o[r.id]=r});Object.keys(REGC).forEach(function(k){o[k]=REGC[k]});return Object.keys(o).map(function(k){return o[k]})}
+function regions(map){return allRegions().filter(function(r){return r.map===map})}
+function regionAt(map,p){var N=ncells(),g=CONFIG.grid,ix=Math.min(N-1,Math.max(0,Math.floor(p[0]/g))),iy=Math.min(N-1,Math.max(0,Math.floor(p[1]/g))),b=null;regions(map).forEach(function(r){if(r.set[iy*N+ix]&&(!b||r.n<b.n))b=r});return b?b.name:''}
 function titleOf(l){var a=regionAt(l.map,l.from),b=regionAt(l.map,l.to);return !a&&!b?l.site+' site lineup':(a||'Open ground')+' → '+(b||'Open ground')}
-function regRect(r){return '<rect class="reg" x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'"/><text class="rl" x="'+(r.x+r.w/2)+'" y="'+(r.y+r.h/2)+'">'+esc(r.name)+'</text>'}
-function saveRegion(r){if(SHARED)return DB.collection('regions').doc(r.id).set({map:r.map,name:r.name,x:r.x,y:r.y,w:r.w,h:r.h});REGC[r.id]=r;sv('bs_regions',REGC);refresh();return Promise.resolve()}
-function removeRegion(r){if(SHARED)return DB.collection('regions').doc(r.id).delete();delete REGC[r.id];sv('bs_regions',REGC);refresh();return Promise.resolve()}
+function regShape(r){return '<path class="reg" style="fill:hsla('+r.hue+',75%,60%,.28)" d="'+r.d+'"/><text class="rl" x="'+r.lx+'" y="'+r.ly+'">'+esc(r.name)+'</text>'}
+function saveRegion(r){if(SHARED)return DB.collection('regions').doc(r.id).set({map:r.map,name:r.name,spans:r.spans});REGC[r.id]=r;sv('bs_regions',regMapPlain(REGC));refresh();return Promise.resolve()}
+function removeRegion(r){if(SHARED)return DB.collection('regions').doc(r.id).delete();delete REGC[r.id];sv('bs_regions',regMapPlain(REGC));refresh();return Promise.resolve()}
 function loadRegFile(){fetch('data/regions.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[]}).then(function(a){a=Array.isArray(a)?a:(a&&a.regions)||[];REGF=[];a.slice(0,500).forEach(function(x){var r=cleanRegion(x,'file');if(r)REGF.push(r)});refresh()}).catch(function(){})}
 
 /* =====================================================================
@@ -335,7 +366,7 @@ CONFIG.labels.forEach(function(a){h+='<text class="lbl" x="'+a[1]+'" y="'+a[2]+'
 function drawMap(){
 var m=MAPS[S.map],rr=45000*m.m*(CONFIG.radiusM/4.5),h=base(S.map),D=S.drawn,act=actives(),top=D?D.res.slice(0,3).map(function(x){return x.l}):act,pool=D?bm(S.map):visible(),TA={},seen={},T={};
 act.forEach(function(l){TA[key(l.to)]=1});
-if(S.regions)regions(S.map).forEach(function(r){h+=regRect(r)});
+if(S.regions)regions(S.map).forEach(function(r){h+=regShape(r)});
 top.forEach(function(l){var k=key(l.to);if(seen[k])return;seen[k]=1;h+='<circle class="rad" cx="'+l.to[0]+'" cy="'+l.to[1]+'" r="'+rr+'"/>'});
 function faint(l){return (D&&top.indexOf(l)<0)||(!D&&S.sel&&S.sel!==l.id)}
 act.forEach(function(l){h+='<g class="ln'+(S.sel===l.id?' on':'')+(faint(l)?' faint':'')+'" data-l="'+esc(l.id)+'"><line class="h" x1="'+l.from[0]+'" y1="'+l.from[1]+'" x2="'+l.to[0]+'" y2="'+l.to[1]+'"/><line class="l" x1="'+l.from[0]+'" y1="'+l.from[1]+'" x2="'+l.to[0]+'" y2="'+l.to[1]+'"/></g>'});
@@ -432,7 +463,7 @@ function opts(sel,arr,val){sel.innerHTML=arr.map(function(a){return '<option val
 var mapOpts=Object.keys(MAPS).map(function(k){return [k,MAPS[k].name]});
 opts($('#mapSel'),mapOpts,S.map);opts($('#fMap'),mapOpts,F.map);opts($('#eMap'),mapOpts,S.map);opts($('#rMap'),mapOpts,S.map);
 function fSites(){opts($('#fSite'),MAPS[F.map].sites.map(function(s){return [s[0],s[0]+' site']}),F.site)}
-function drawForm(){var m=MAPS[F.map],h=base(F.map);regions(F.map).forEach(function(r){h+=regRect(r)});
+function drawForm(){var m=MAPS[F.map],h=base(F.map);regions(F.map).forEach(function(r){h+=regShape(r)});
 if(F.to)h+='<circle class="rad" cx="'+F.to[0]+'" cy="'+F.to[1]+'" r="'+(45000*m.m*(CONFIG.radiusM/4.5))+'"/>';
 if(F.from&&F.to)h+='<g class="ln"><line class="l" x1="'+F.from[0]+'" y1="'+F.from[1]+'" x2="'+F.to[0]+'" y2="'+F.to[1]+'"/></g>';
 if(F.to)h+='<g class="t" transform="translate('+F.to[0]+' '+F.to[1]+')">'+fireG()+'</g>';
@@ -488,41 +519,74 @@ $('#expBtn').addEventListener('click',function(){var a=Object.keys(CUSTOM).map(f
 $('#bulkGo').addEventListener('click',function(){var r=parseCodes($('#bulk').value),n=0,msg=$('#bulkMsg');if(!r.length){msg.textContent='Nothing readable found.';return}
 r.reduce(function(p,e){return p.then(function(){return cleanImages(e.imgs).then(function(im){e.imgs=im;e.id='c'+rid();return saveEntry(e)}).then(function(){n++})})},Promise.resolve()).then(function(){msg.textContent='Published '+n+'.'}).catch(function(){msg.textContent='Published '+n+', then stopped (permissions?).'})});
 
-var RP=null,RA=null,rArmed=null,rs=$('#rSvg');
-function cellOrigin(p){var c=snap(p);return [c[0]-CONFIG.grid/2,c[1]-CONFIG.grid/2]}
-function pendAttrs(el){el.setAttribute('x',RP.x);el.setAttribute('y',RP.y);el.setAttribute('width',RP.w);el.setAttribute('height',RP.h)}
-function syncAdd(){$('#rAdd').disabled=!(RP&&$('#rName').value.trim())}
-function drawRegions(){var m=$('#rMap').value,h=base(m),list=regions(m);list.forEach(function(r){h+=regRect(r)});
-if(RP)h+='<rect id="rp" class="reg" style="stroke:var(--acc);stroke-dasharray:none;fill:rgba(255,106,61,.25)" x="'+RP.x+'" y="'+RP.y+'" width="'+RP.w+'" height="'+RP.h+'"/>';rs.innerHTML=h;
-$('#rList').innerHTML=list.length?list.map(function(r){return '<div class="erow" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>'+esc(r.name)+'</b><small>'+(r.src==='file'?'from regions.json':Math.round(r.w/CONFIG.grid)+' × '+Math.round(r.h/CONFIG.grid)+' cells')+'</small></div>'+(r.src==='file'?'':'<button class="btn sm" data-rrm="'+esc(r.id)+'">'+(rArmed===r.id?'Confirm':'Remove')+'</button>')+'</div>'}).join(''):'<div class="empty">No regions on this map yet.</div>'}
-rs.addEventListener('pointerdown',function(e){RA=cellOrigin(raw(rs,e));rs.setPointerCapture(e.pointerId);var b=RA;RP={x:b[0],y:b[1],w:CONFIG.grid,h:CONFIG.grid};drawRegions();syncAdd()});
-rs.addEventListener('pointermove',function(e){if(!RA)return;var b=cellOrigin(raw(rs,e)),g=CONFIG.grid;RP={x:Math.min(RA[0],b[0]),y:Math.min(RA[1],b[1]),w:Math.abs(RA[0]-b[0])+g,h:Math.abs(RA[1]-b[1])+g};var el=$('#rp');if(el)pendAttrs(el)});
-rs.addEventListener('pointerup',function(){RA=null;syncAdd()});
+var NC=ncells(),RD={id:null,cells:new Uint8Array(NC*NC)},rTool='paint',rVal=1,rBrush=2,rDown=false,rLast=null,rArmed=null,rRaf=0,rs=$('#rSvg');
+function paintAt(cx,cy){var h0=Math.floor((rBrush-1)/2);for(var y=cy-h0;y<cy-h0+rBrush;y++)for(var x=cx-h0;x<cx-h0+rBrush;x++)if(x>=0&&y>=0&&x<NC&&y<NC)RD.cells[y*NC+x]=rVal}
+function cellOf(e){var p=raw(rs,e),g=CONFIG.grid;return [Math.max(0,Math.min(NC-1,Math.floor(p[0]/g))),Math.max(0,Math.min(NC-1,Math.floor(p[1]/g)))]}
+function paintLine(a,b){var n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),1);for(var i=0;i<=n;i++)paintAt(Math.round(a[0]+(b[0]-a[0])*i/n),Math.round(a[1]+(b[1]-a[1])*i/n))}
+function syncAdd(){$('#rAdd').disabled=!($('#rName').value.trim()&&RD.cells.some(function(v){return v}))}
+function updDraft(){if(rRaf)return;rRaf=requestAnimationFrame(function(){rRaf=0;var el=$('#rp');if(el)el.setAttribute('d',pathOf(spansOf(RD.cells)));syncAdd()})}
+function resetDraft(){RD={id:null,cells:new Uint8Array(NC*NC)};$('#rName').value='';$('#rMsg').textContent=''}
+function drawRegions(){var m=$('#rMap').value,h=base(m),list=regions(m);list.forEach(function(r){if(r.id!==RD.id)h+=regShape(r)});
+h+='<path id="rp" class="reg draft" d="'+pathOf(spansOf(RD.cells))+'"/>';rs.innerHTML=h;
+$('#rList').innerHTML=list.length?list.map(function(r){return '<div class="erow" style="grid-template-columns:1fr auto"><div style="min-width:0"><b>'+esc(r.name)+'</b><small>'+r.n+' cells'+(r.src==='file'?' · from regions.json':'')+'</small></div><div class="acts"><button class="btn sm" data-redit="'+esc(r.id)+'">Edit</button>'+(r.src==='file'?'':'<button class="btn sm" data-rrm="'+esc(r.id)+'">'+(rArmed===r.id?'Confirm':'Remove')+'</button>')+'</div></div>'}).join(''):'<div class="empty">No regions on this map yet.</div>';syncAdd()}
+rs.addEventListener('contextmenu',function(e){e.preventDefault()});
+rs.addEventListener('pointerdown',function(e){if(e.button!==0&&e.button!==2)return;e.preventDefault();rDown=true;rVal=(e.button===2||rTool==='erase')?0:1;rs.setPointerCapture(e.pointerId);var c=cellOf(e);rLast=c;paintAt(c[0],c[1]);updDraft()});
+rs.addEventListener('pointermove',function(e){if(!rDown)return;var c=cellOf(e);paintLine(rLast,c);rLast=c;updDraft()});
+rs.addEventListener('pointerup',function(){rDown=false});
+document.querySelectorAll('[data-rtool]').forEach(function(b){b.addEventListener('click',function(){rTool=b.dataset.rtool;document.querySelectorAll('[data-rtool]').forEach(function(x){x.setAttribute('aria-pressed',x===b)})})});
+$('#rBrush').addEventListener('input',function(e){rBrush=+e.target.value;$('#rBv').textContent=rBrush});
 $('#rName').addEventListener('input',syncAdd);
-$('#rMap').addEventListener('change',function(){RP=null;drawRegions();syncAdd()});
-$('#rAdd').addEventListener('click',function(){var r=RP&&cleanRegion({map:$('#rMap').value,name:$('#rName').value,x:RP.x,y:RP.y,w:RP.w,h:RP.h},'db');if(!r)return;$('#rMsg').textContent='';saveRegion(r).then(function(){RP=null;$('#rName').value='';drawRegions();syncAdd()}).catch(function(){$('#rMsg').textContent='Could not save region.'})});
-$('#rList').addEventListener('click',function(e){var b=e.target.closest('[data-rrm]');if(!b)return;var id=b.dataset.rrm,r=REGC[id];if(!r)return;if(rArmed!==id){rArmed=id;drawRegions();setTimeout(function(){if(rArmed===id){rArmed=null;drawRegions()}},3000);return}rArmed=null;removeRegion(r).catch(function(){})});
+$('#rClear').addEventListener('click',function(){resetDraft();drawRegions()});
+$('#rMap').addEventListener('change',function(){resetDraft();drawRegions()});
+$('#rAdd').addEventListener('click',function(){var r=cleanRegion({id:RD.id,map:$('#rMap').value,name:$('#rName').value,spans:spansOf(RD.cells)},'db');if(!r)return;$('#rMsg').textContent='Saving…';saveRegion(r).then(function(){resetDraft();drawRegions();$('#rMsg').textContent='Saved.'}).catch(function(){$('#rMsg').textContent='Could not save (editor access needed).'})});
+$('#rList').addEventListener('click',function(e){var ed=e.target.closest('[data-redit]'),b=e.target.closest('[data-rrm]');
+if(ed){var r=allRegions().filter(function(x){return x.id===ed.dataset.redit})[0];if(r){RD={id:r.id,cells:new Uint8Array(r.set)};$('#rName').value=r.name;drawRegions()}return}
+if(b){var id=b.dataset.rrm,r2=REGC[id];if(!r2)return;if(rArmed!==id){rArmed=id;drawRegions();setTimeout(function(){if(rArmed===id){rArmed=null;drawRegions()}},3000);return}rArmed=null;removeRegion(r2).catch(function(){})}});
+$('#rExp').addEventListener('click',function(){var t=$('#rOut');t.value=JSON.stringify(allRegions().map(regPlain));t.hidden=false;t.select()});
 function openLb(k){var l=byId[S.sel];if(!l)return;var s=l.imgs&&l.imgs[k];$('#lbBox').innerHTML=(s?'<img src="'+esc(s)+'" alt="">':blank(k))+(k==='aim'&&S.marks?mkSvg(l.marks,false):'');$('#lb').hidden=false}
 $('#lb').addEventListener('click',function(){$('#lb').hidden=true});
+
+/* ===== GitHub publish (self-hosted builds): commits data files with a fine-grained token ===== */
+function ghReq(tok,method,url,body){return fetch('https://api.github.com'+url,{method:method,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok,'X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===404&&method==='GET')return null;if(r.ok)return r.json();return r.json().catch(function(){return {}}).then(function(j){throw new Error(j.message||('HTTP '+r.status))})})}
+function b64(t){return btoa(unescape(encodeURIComponent(t)))}
+function putFile(tok,repo,br,path,content,msg){return ghReq(tok,'GET','/repos/'+repo+'/contents/'+path+'?ref='+encodeURIComponent(br)).then(function(cur){return ghReq(tok,'PUT','/repos/'+repo+'/contents/'+path,{message:msg,content:content,branch:br,sha:cur&&cur.sha})})}
+function ghPrefs(){var rem=ld('bs_ghp');return {repo:rem.repo||CONFIG.github.repo,br:rem.br||CONFIG.github.branch,rem:!!rem.rem,tok:(rem.rem?localStorage.getItem('bs_ghtok'):sessionStorage.getItem('bs_ghtok'))||''}}
+function loadGh(){var p=ghPrefs();$('#ghRepo').value=p.repo;$('#ghBranch').value=p.br;$('#ghTok').value=p.tok;$('#ghRem').checked=p.rem}
+function saveGh(repo,br,tok,rem){sv('bs_ghp',{repo:repo,br:br,rem:rem});try{sessionStorage.removeItem('bs_ghtok');localStorage.removeItem('bs_ghtok');(rem?localStorage:sessionStorage).setItem('bs_ghtok',tok)}catch(e){}}
+function publishGit(){var msg=$('#ghMsg'),repo=$('#ghRepo').value.trim(),br=$('#ghBranch').value.trim()||'main',tok=$('#ghTok').value.trim();
+if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!/^[\w.\/-]{1,60}$/.test(br)||!tok){msg.textContent='Enter the repository as owner/name, a branch and a token.';return}
+saveGh(repo,br,tok,$('#ghRem').checked);
+var o={};FILE.forEach(function(e){o[e.id]=e});Object.keys(CUSTOM).forEach(function(k){o[k]=CUSTOM[k]});var list=Object.keys(o).map(function(k){return o[k]}),files=[];
+var out=list.map(function(e){var im={};Object.keys(e.imgs).forEach(function(k){var v=e.imgs[k];if(DATA_RE.test(v)){var p='img/lineups/'+e.id+'-'+k+'.jpg';files.push({path:p,data:v.split(',')[1]});im[k]=p}else if(PATH_RE.test(v))im[k]=v});return {id:e.id,map:e.map,site:e.site,from:e.from,to:e.to,jump:e.jump,time:e.time,marks:e.marks,images:im}});
+var regs=allRegions().map(regPlain),steps=files.map(function(f){return function(){return putFile(tok,repo,br,f.path,f.data,'Add lineup image')}});
+steps.push(function(){return putFile(tok,repo,br,'data/lineups.json',b64(JSON.stringify(out,null,1)+'\n'),'Update lineups ('+out.length+')')});
+steps.push(function(){return putFile(tok,repo,br,'data/regions.json',b64(JSON.stringify(regs,null,1)+'\n'),'Update regions ('+regs.length+')')});
+var btn=$('#ghGo'),i=0;btn.disabled=true;
+steps.reduce(function(p,fn){return p.then(function(){msg.textContent='Committing '+(++i)+' of '+steps.length+'…';return fn()})},Promise.resolve()).then(function(){
+FILE=list.map(function(e){return Object.assign({},e,{src:'file'})});CUSTOM={};sv('bs_custom',CUSTOM);REGF=allRegions().map(function(r){return cleanRegion(regPlain(r),'file')}).filter(Boolean);REGC={};sv('bs_regions',{});refresh();
+msg.textContent='Committed '+out.length+' lineups and '+regs.length+' regions. The live site updates in about a minute.'}).catch(function(err){msg.textContent='GitHub said: '+(err&&err.message||'request failed')+'. Check the repository, branch and token permissions.'}).then(function(){btn.disabled=false})}
+$('#ghGo').addEventListener('click',function(e){e.preventDefault();publishGit()});
 
 /* =====================================================================
    9. ROUTING + CAPABILITIES
    ===================================================================== */
 function canAdmin(){return !SHARED||CAN}
-function modeLabels(){$('#adminBtn').hidden=!canAdmin();
+function modeLabels(){$('#adminBtn').hidden=!canAdmin();$('#regPageBtn').hidden=!canAdmin();$('#ghCard').hidden=SHARED;$('#regMode').textContent=SHARED?'Shared: saved for everyone':'Local mode: saved in this browser. Use Admin to publish.';
 $('#admMode').textContent=SHARED?'Shared: saved for everyone':'Local mode: saved in this browser only';
 $('#addMode').textContent=!SHARED?'Saved in this browser only. Use Copy share code to send it on.':CAN?'Publishes instantly (you are an editor)':CANWRITE?'Sent for review before it goes live':'Read-only: ask the owner for Contributor access. You can still copy a share code.'}
-function route(){var h=location.hash,a=h==='#admin'&&canAdmin(),d=h==='#add';$('#app').hidden=a||d;$('#admin').hidden=!a;$('#addview').hidden=!d;
-if(d){drawForm();drawAim()}if(a){$('#eMap').value=S.map;$('#rMap').value=S.map;drawEntries();drawQueue();drawRegions()}modeLabels()}
+function route(){var h=location.hash,a=h==='#admin'&&canAdmin(),r=h==='#regions'&&canAdmin(),d=h==='#add';$('#app').hidden=a||d||r;$('#admin').hidden=!a;$('#addview').hidden=!d;$('#regionsview').hidden=!r;
+if(d){drawForm();drawAim()}if(a){$('#eMap').value=S.map;drawEntries();drawQueue();loadGh()}if(r){$('#rMap').value=S.map;resetDraft();drawRegions()}modeLabels()}
 document.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){location.hash='explore'})});
 $('#adminBtn').addEventListener('click',function(){location.hash='admin'});
+$('#regPageBtn').addEventListener('click',function(){location.hash='regions'});
+$('#admReg').addEventListener('click',function(){location.hash='regions'});
 window.addEventListener('hashchange',route);
 function loadFile(){fetch('data/lineups.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[]}).then(function(a){a=Array.isArray(a)?a:(a&&a.lineups)||[];FILE=[];a.slice(0,2000).forEach(function(x){var e=sanitize(x,'file');if(e)FILE.push(e)});refresh()}).catch(function(){})}
 function initCaps(){if(!window.claude||!claude.use)return;
 function g(n){return claude.use(n).catch(function(){return null})}
 Promise.all([g('db'),g('user'),g('assets')]).then(function(r){DB=r[0];USER=r[1];ASSETS=r[2];if(!DB)return;
 SHARED=true;CUSTOM={};REGC={};
-return Promise.all([USER&&USER.canEdit?USER.canEdit().catch(function(){return false}):false,USER&&USER.can?USER.can('data.write').catch(function(){return null}):null]).then(function(v){CAN=!!v[0];CANWRITE=v[1]!==false;modeLabels();refresh();
+return Promise.all([USER&&USER.canEdit?USER.canEdit().catch(function(){return false}):false,USER&&USER.can?USER.can('data.write').catch(function(){return null}):null,USER&&USER.isOwner?USER.isOwner().catch(function(){return false}):false]).then(function(v){CAN=!!v[0]||!!v[2];CANWRITE=v[1]!==false;modeLabels();refresh();
 DB.collection('lineups').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var x=d.data(),e=x&&sanitize(Object.assign({id:d.id},x),'db');if(e)o[e.id]=e});CUSTOM=o;refresh()},function(){});
 DB.collection('regions').onSnapshot(function(s){var o={};s.docs.forEach(function(d){var r=cleanRegion(Object.assign({id:d.id},d.data()),'db');if(r)o[r.id]=r});REGC=o;refresh()},function(){});
 if(CAN)DB.collection('pending').onSnapshot(function(s){PEND=[];s.docs.forEach(function(d){((d.data()||{}).items||[]).forEach(function(it,i){PEND.push({uid:d.id,i:i,it:it})})});drawQueue()},function(){})})}).catch(function(){})}
