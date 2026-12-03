@@ -54,11 +54,16 @@ static and only someone with write access to the repository can change it. See
 - **Map row** across the top — one click to switch maps.
 - **Hover a line** → that lineup's screenshot appears in the panel. **All labels fade to 5%** while
   a lineup is hovered so they don't fight the picture.
-- **Hover a red molly spot** → filter to every lineup thrown from there; **hover a blue plant spot**
-  → filter to every lineup landing there. All matching lines highlight. The lineup count appears on
-  the spot while you hover it.
-- **Click a spot** to lock the filter; click it again (or click empty map) to clear. Hovering a line
-  outside the filter clears it too.
+- **Click a line** to pin/focus it: the panel keeps that lineup while you hover other lines and
+  spots. Click empty map or press **Esc** to unpin.
+- **Hover a red molly spot** → preview every lineup thrown from there; **hover a blue plant spot**
+  → preview every lineup landing there. All matching lines highlight and the rest dim. The lineup
+  count appears on the spot while you hover it.
+- **Click a spot** to lock the endpoint and **hide every line that doesn't connect to it**. A bar
+  at the top of the map shows how many lineups connect and has **Show all**. Click the spot again
+  or **Show all** to restore every line. A locked filter stays while you hover other spots; click
+  another spot to switch it.
+- **Click a lineup** from the filtered set to pin it; the filter stays until you restore all.
 - **↺ / ↻** next to the zoom buttons rotate the map in 90° steps. The map, lines, spots and label
   positions rotate; label text stays upright so it stays readable. Rotation is remembered.
 - **Time badge** in the top-right of the picture when the lineup has a pop time.
@@ -188,6 +193,11 @@ Unzip it into the repo root, then commit and push as above.
 ## Notes
 
 - Everything is local: no accounts, no tracking, no server, no external requests.
+- Performance: each screenshot is decoded once into a small cache and drawn into the panel and
+  reference-detail canvases, so hovering lineups doesn't re-decode a 1–2 MB PNG every time. The
+  first 12 screenshots on a map are preloaded while the browser is idle.
+- Pinning and endpoint filtering: click a line to keep it in the panel, click a spot to hide
+  unrelated lines. The top-centre filter bar's **Show all** restores everything.
 - The right panel is width-first (46vw) and has no lineup list: use the map lines and spots to
   browse, and the panel keeps the screenshot, description and reference detail as large as possible.
 - Storage: IndexedDB (lineups, labels, images, the remembered folder) and a few small

@@ -74,6 +74,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .legend .ldot.plant{background:var(--plant);border-radius:2px;transform:rotate(45deg)}
 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(10,14,18,.72);color:#c7d2de;font-size:12px;z-index:3;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 .hint.off{opacity:0}
+.filterbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(10,14,18,.9);border:1px solid var(--line);backdrop-filter:blur(6px);font-size:12px;color:#c7d2de;white-space:nowrap;max-width:calc(100% - 20px)}
+.filterbar button{flex:none;padding:3px 8px;font-size:11.5px}
 
 /* ===== labels + target view ===== */
 .mapbox.labelmode{cursor:crosshair}
@@ -103,7 +105,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .panel{min-height:0;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .desc{flex:none;padding:8px 12px 0;font-size:13px;line-height:1.35;color:#cfd9e4;overflow-wrap:anywhere}
 .shotbox{flex:1;min-height:0;position:relative;background:#04070a;overflow:hidden}
-.shotbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+.shotbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in}
 .shotbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shotbox .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
 .shotbox .empty b{color:var(--ink)}
@@ -126,9 +128,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .ln.crouch .vis{stroke:var(--crouch)}
 .ln .hit{stroke:transparent;stroke-width:2.8;fill:none;pointer-events:stroke;cursor:pointer}
 .ln.on .vis{stroke-width:.34;opacity:1}
+.ln.pin .vis{stroke-width:.34;opacity:1}
 .ln .halo{stroke:#fff;stroke-width:.7;opacity:0;fill:none;pointer-events:none}
 .ln.on .halo{opacity:.55}
+.ln.pin .halo{opacity:.55}
+.ln.hide{display:none}
 .spot{pointer-events:none}
+.spot.dim{opacity:.15}
 .spot .dot{stroke:#04070a;stroke-width:.08}
 .spot.molly .dot{fill:var(--molly)}
 .spot.plant .dot{fill:var(--plant)}
@@ -247,6 +253,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
         <span><i style="background:var(--jump)"></i>Jump</span>
         <span><i style="background:var(--crouch)"></i>Crouch</span>
       </div>
+      <div class="filterbar" id="filterBar" hidden><span id="filterText"></span><button class="btn sm" id="filterClear">Show all</button></div>
       <div class="labelbar" id="labelBar" hidden>
         <input id="labelText" maxlength="24" placeholder="Label text" autocomplete="off" aria-label="Label text">
         <span class="lbhint">then click the map</span>
@@ -266,7 +273,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
   <aside class="panel">
     <div class="desc" id="shotDesc" hidden></div>
     <div class="shotbox" id="shotbox">
-      <img id="shotImg" alt="Reference screenshot" hidden draggable="false">
+      <canvas id="shotCv" aria-label="Reference screenshot" hidden></canvas>
       <svg id="shotMk" aria-hidden="true"></svg>
       <div id="shotTime" class="timebadge" hidden></div>
       <div id="shotEmpty" class="empty"></div>
@@ -482,8 +489,8 @@ let plantCache = [], mollyCache = [];
 let OWNER = false;
 const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
-const detailImgs = new Map();
-let detailToken = 0;
+const shotImgs = new Map();
+let detailToken = 0, panelToken = 0;
 
 const DB_NAME = 'brimstone-lineups', DB_VER = 2;
 let dbP = null;
@@ -575,7 +582,32 @@ function imgUrl(l) {
 }
 function dropUrl(id) {
   const u = urlCache.get(id);
-  if (u) { URL.revokeObjectURL(u); urlCache.delete(id); }
+  if (u) { URL.revokeObjectURL(u); urlCache.delete(id); shotImgs.delete(u); }
+}
+/* decode each screenshot once; panel and detail share the image */
+function getShotImg(src, cb) {
+  const rec = shotImgs.get(src);
+  if (rec) {
+    if (rec.ok) { cb(rec.img); return; }
+    if (rec.err) { cb(null); return; }
+    rec.cbs.push(cb);
+    return;
+  }
+  const img = new Image();
+  const r = { img, ok: false, err: false, done: false, cbs: [cb] };
+  shotImgs.set(src, r);
+  const finish = ok => {
+    if (r.done) return;
+    r.done = true; r.ok = ok; r.err = !ok;
+    const list = r.cbs.splice(0);
+    list.forEach(f => f(ok ? img : null));
+  };
+  img.onload = () => {
+    if (img.decode) img.decode().then(() => finish(true), () => finish(true));
+    else finish(true);
+  };
+  img.onerror = () => finish(false);
+  img.src = src;
 }
 function sync() {
   VIS = LINEUPS.filter(l => l.map === S.map);
@@ -761,10 +793,10 @@ function metaHtml(l) {
 }
 function drawShot() {
   const l = preview();
-  const img = $('#shotImg'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
+  const cv = $('#shotCv'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
   const dsc = $('#shotDesc');
   if (!l) {
-    img.hidden = true;
+    cv.hidden = true;
     mk.hidden = true;
     tm.hidden = true;
     dsc.hidden = true;
@@ -777,9 +809,7 @@ function drawShot() {
     return;
   }
   empty.hidden = true;
-  const u = imgUrl(l);
-  if (u) { if (img.getAttribute('src') !== u) img.src = u; img.hidden = false; }
-  else img.hidden = true;
+  drawPanelImage(l);
   mk.hidden = false;
   mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
   mk.innerHTML = marksSvg(l.marks, l.ar);
@@ -789,6 +819,32 @@ function drawShot() {
   else dsc.hidden = true;
   $('#pmeta').innerHTML = metaHtml(l);
   drawDetail(l);
+  drawPanelImage(l);
+}
+/* draw the screenshot into a canvas so switching previews doesn't re-decode an <img> */
+function drawPanelImage(l) {
+  const box = $('#shotbox'), cv = $('#shotCv');
+  const src = imgUrl(l);
+  if (!src) { cv.hidden = true; return; }
+  const token = ++panelToken;
+  cv.hidden = false;
+  getShotImg(src, img => {
+    if (token !== panelToken) return;
+    if (!img) { cv.hidden = true; return; }
+    const cw = box.clientWidth, ch = box.clientHeight;
+    if (!cw || !ch || !cv.getContext) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(ch * dpr));
+    if (cv.width !== W) cv.width = W;
+    if (cv.height !== H) cv.height = H;
+    const s = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(img, Math.round((cw - dw) / 2 * dpr), Math.round((ch - dh) / 2 * dpr),
+      Math.round(dw * dpr), Math.round(dh * dpr));
+  });
 }
 function drawDetail(l) {
   const bar = $('#detailBar'), box = $('#detail'), cv = $('#detailCv');
@@ -799,8 +855,9 @@ function drawDetail(l) {
   const src = imgUrl(l);
   if (!src) { bar.hidden = true; return; }
   const token = ++detailToken;
-  const draw = img => {
+  getShotImg(src, img => {
     if (token !== detailToken) return;
+    if (!img) { bar.hidden = true; return; }
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const cw = box.clientWidth, ch = box.clientHeight;
     if (!iw || !ih || !cw || !ch || !cv.getContext) return;
@@ -818,17 +875,14 @@ function drawDetail(l) {
     const sy = clamp(v * ih - sh / 2, 0, Math.max(0, ih - sh));
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-  };
-  let img = detailImgs.get(src);
-  if (img && img.complete && img.naturalWidth) { draw(img); return; }
-  if (!img) { img = new Image(); detailImgs.set(src, img); }
-  img.onload = () => draw(img);
-  img.onerror = () => { if (token === detailToken) bar.hidden = true; };
-  if (!img.src) img.src = src;
+  });
 }
 function paint() {
   const act = S.hover || S.sel;
-  $$('#map .ln').forEach(g => g.classList.toggle('on', g.dataset.l === act));
+  $$('#map .ln').forEach(g => {
+    g.classList.toggle('on', g.dataset.l === act);
+    g.classList.toggle('pin', g.dataset.l === S.sel);
+  });
   $$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover));
 }
 function spotCluster(kind, ci) {
@@ -837,25 +891,37 @@ function spotCluster(kind, ci) {
 function applyFilter() {
   const a = activeFilter();
   const hot = a ? new Set(a.cluster.items.map(l => l.id)) : null;
+  const locked = !!a && !!a.clicked;
   $$('#map .ln').forEach(g => {
-    g.classList.toggle('hot', !!hot && hot.has(g.dataset.l));
-    g.classList.toggle('dim', !!hot && !hot.has(g.dataset.l));
+    const on = !!hot && hot.has(g.dataset.l);
+    g.classList.toggle('hot', on);
+    g.classList.toggle('dim', !!hot && !on);
+    g.classList.toggle('hide', !!hot && !on && locked);
   });
   $$('#map .spot').forEach(g => {
     const kind = g.dataset.kind;
     const c = spotCluster(kind, +g.dataset.ci);
     const sel = !!a && !!c && a.kind === kind && c === a.cluster;
     g.classList.toggle('sel', sel);
+    g.classList.toggle('dim', !!a && !sel && locked);
   });
+  const fb = $('#filterBar');
+  fb.hidden = !a;
+  if (a) {
+    const n = a.cluster.items.length;
+    $('#filterText').textContent = n + ' lineup' + (n === 1 ? '' : 's') +
+      (a.kind === 'plant' ? ' landing here' : ' throwing from here');
+  }
 }
 function spotEnter(kind, ci) {
   if (S.labelMode) return;
+  if (S.filter && S.filter.clicked) return; /* keep a clicked endpoint filter until Show all or another click */
   const c = spotCluster(kind, ci);
   if (!c) return;
   const id = c.items[0].id;
   const same = S.filter && S.filter.kind === kind && S.filter.id === id;
   if (!same) S.filter = { kind, id, clicked: false };
-  if (!c.items.some(l => l.id === S.preview)) S.preview = id;
+  if (!S.sel && !c.items.some(l => l.id === S.preview)) S.preview = id;
   applyFilter();
   drawShot();
 }
@@ -864,14 +930,19 @@ function toggleSpot(kind, ci) {
   const c = spotCluster(kind, ci);
   if (!c) return;
   const id = c.items[0].id;
-  if (S.filter && S.filter.kind === kind && S.filter.id === id) {
+  const same = S.filter && S.filter.kind === kind && S.filter.id === id;
+  if (same) {
     if (S.filter.clicked) S.filter = null;
     else S.filter.clicked = true;
   } else {
     S.filter = { kind, id, clicked: true };
-    if (!c.items.some(l => l.id === S.preview)) S.preview = id;
+  }
+  if (S.filter) {
+    S.sel = null;
+    S.preview = id;
   }
   applyFilter();
+  paint();
   drawShot();
   drawHeader();
   hideHint();
@@ -891,9 +962,10 @@ function hover(id) {
     applyFilter();
   }
   S.hover = id || null;
-  if (id) S.preview = id;
+  const pinned = !!S.sel;
+  if (id && !pinned) S.preview = id;
   paint();
-  if (id) drawShot();
+  if (id && !pinned) drawShot();
 }
 function select(id) {
   S.sel = id || null;
@@ -1506,7 +1578,7 @@ function preload() {
   const run = () => {
     VIS.slice(0, 12).forEach(l => {
       const u = imgUrl(l);
-      if (u) { const i = new Image(); i.src = u; }
+      if (u) getShotImg(u, () => {});
     });
   };
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2500 });
@@ -1644,6 +1716,7 @@ function bindUI() {
     const b = e.target.closest('[data-map]');
     if (b) setMap(b.dataset.map);
   });
+  $('#filterClear').addEventListener('click', () => clearFilter());
 
   $('#addBtn').addEventListener('click', openAdd);
   $('#lblBtn').addEventListener('click', () => toggleLabels());
@@ -1751,7 +1824,7 @@ function bindUI() {
   $('#rotR').addEventListener('click', () => setRot(90));
 
   /* panel: lightbox, stance, delete */
-  $('#shotImg').addEventListener('click', () => {
+  $('#shotCv').addEventListener('click', () => {
     const l = preview();
     if (!l) return;
     const u = imgUrl(l);
@@ -1765,6 +1838,10 @@ function bindUI() {
     $('#lb').hidden = false;
   });
   $('#lb').addEventListener('click', () => { $('#lb').hidden = true; });
+  window.addEventListener('resize', () => {
+    const l = preview();
+    if (l) { drawPanelImage(l); drawDetail(l); }
+  });
   $('#shotEmpty').addEventListener('click', e => {
     if (e.target.closest('[data-add]')) openAdd();
   });
@@ -1842,6 +1919,7 @@ function bindUI() {
     if (!$('#menuPop').hidden) { closeMenu(); return; }
     if (S.labelMode) { toggleLabels(false); return; }
     if (S.filter) { clearFilter(); return; }
+    if (S.sel) { S.sel = null; paint(); return; }
     if (location.hash === '#add') { location.hash = ''; }
   });
 }
