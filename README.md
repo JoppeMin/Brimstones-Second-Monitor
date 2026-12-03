@@ -62,6 +62,8 @@ static and only someone with write access to the repository can change it. See
 - **↺ / ↻** next to the zoom buttons rotate the map in 90° steps. The map, lines, spots and label
   positions rotate; label text stays upright so it stays readable. Rotation is remembered.
 - **Time badge** in the top-right of the picture when the lineup has a pop time.
+- **Reference detail** strip under the picture: a zoomed crop of the screenshot centred on the first
+  arrow's tip, with the arrow itself left out, so you can see the exact pixels to line up.
 - **Drag** → pan, **scroll** → zoom, **Reset** restores the zoom.
 - Labels are white at 50% opacity, no background, and fade to 5% while a lineup is hovered.
 
@@ -71,8 +73,8 @@ static and only someone with write access to the repository can change it. See
 2. Pick the map and stance, optionally enter the pop time, then click where you stand and where it
    lands.
 3. Add **one** screenshot — browse, drag & drop, press **Ctrl+V**, or use **Paste**.
-4. Drag on the screenshot to draw thin arrows at the reference (up to 6). The arrows slowly pulse
-   between half and full opacity so they're easy to spot; **Undo** / **Clear** fix mistakes.
+4. Drag on the screenshot to draw thin arrows at the reference (up to 6). The arrows pulse quickly
+   (1.6 s) between 10% and full opacity so they're easy to spot; **Undo** / **Clear** fix mistakes.
 5. **Save lineup**. It goes into the browser database and appears on the map immediately.
 
 Screenshots are re-encoded to PNG (max 1440 px wide, metadata stripped) and stored in the browser.
@@ -181,8 +183,8 @@ Unzip it into the repo root, then commit and push as above.
 - Everything is local: no accounts, no tracking, no server, no external requests.
 - Storage: IndexedDB (lineups, labels, images, the remembered folder) and a few small
   `localStorage` keys (`bs_map`, `bs_rot`, `bs_owner`, `bs_hint`).
-- Lineups within 5 map units of a landing share one plant spot; throws within 3 units share one
-  molly spot. Tune `plantR` / `mollyR` in `CONFIG`.
+- Lineups snap into one spot only when the two spot icons would touch: 0.62 map units for molly
+  spots, 0.76 for plant spots. Tune `plantR` / `mollyR` in `CONFIG`.
 - Rotation is a view setting; stored coordinates never change.
 - Arrow pulse respects `prefers-reduced-motion`.
 

@@ -1,1 +1,30 @@
-[]
+[
+ {
+  "id": "gmx83t06myoq9",
+  "map": "split",
+  "text": "A Site",
+  "x": 33.2,
+  "y": 9.9
+ },
+ {
+  "id": "gmx83s9smk7hh",
+  "map": "split",
+  "text": "Attacker Spawn",
+  "x": 86.1,
+  "y": 54.5
+ },
+ {
+  "id": "gmx83sq0j14ad",
+  "map": "split",
+  "text": "B Site",
+  "x": 32.4,
+  "y": 80.8
+ },
+ {
+  "id": "gmx83si6w9eq6",
+  "map": "split",
+  "text": "Defender Spawn",
+  "x": 12.1,
+  "y": 52.9
+ }
+]

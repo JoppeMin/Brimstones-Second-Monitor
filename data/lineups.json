@@ -1,1 +1,190 @@
-[]
+[
+ {
+  "id": "lmx83pdt5oige",
+  "map": "split",
+  "from": [
+   65.1,
+   83.5
+  ],
+  "to": [
+   29,
+   88.5
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796335379753,
+  "image": {
+   "src": "img/lineups/lmx83pdt5oige.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4295,
+    "y1": 0.8415,
+    "x2": 0.5273,
+    "y2": 0.9084
+   }
+  ]
+ },
+ {
+  "id": "lmx83rntg9a9o",
+  "map": "split",
+  "from": [
+   70.5,
+   74.6
+  ],
+  "to": [
+   34.6,
+   86.8
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796335486036,
+  "image": {
+   "src": "img/lineups/lmx83rntg9a9o.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4412,
+    "y1": 0.5694,
+    "x2": 0.4989,
+    "y2": 0.5025
+   }
+  ]
+ },
+ {
+  "id": "lmx84gjhyynuo",
+  "map": "split",
+  "from": [
+   51.5,
+   93.7
+  ],
+  "to": [
+   34.9,
+   86.8
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796336646838,
+  "image": {
+   "src": "img/lineups/lmx84gjhyynuo.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4905,
+    "y1": 0.4104,
+    "x2": 0.498,
+    "y2": 0.4921
+   }
+  ]
+ },
+ {
+  "id": "lmx84kpgv573g",
+  "map": "split",
+  "from": [
+   65.7,
+   13
+  ],
+  "to": [
+   29.2,
+   14.8
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796336841200,
+  "image": {
+   "src": "img/lineups/lmx84kpgv573g.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5189,
+    "y1": 0.4208,
+    "x2": 0.4989,
+    "y2": 0.4996
+   }
+  ]
+ },
+ {
+  "id": "lmx85ag2rwfl0",
+  "map": "split",
+  "from": [
+   13.2,
+   34.5
+  ],
+  "to": [
+   27.6,
+   10.1
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796338042083,
+  "image": {
+   "src": "img/lineups/lmx85ag2rwfl0.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4989,
+    "y1": 0.7523,
+    "x2": 0.4704,
+    "y2": 0.8058
+   }
+  ]
+ },
+ {
+  "id": "lmx85blzx8muz",
+  "map": "split",
+  "from": [
+   29.7,
+   41.1
+  ],
+  "to": [
+   27.9,
+   10.4
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796338096413,
+  "image": {
+   "src": "img/lineups/lmx85blzx8muz.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5123,
+    "y1": 0.452,
+    "x2": 0.4997,
+    "y2": 0.4981
+   }
+  ]
+ },
+ {
+  "id": "lmx82u5hb4gma",
+  "map": "sunset",
+  "from": [
+   31.5,
+   48.3
+  ],
+  "to": [
+   15.1,
+   46.2
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796333922624,
+  "image": {
+   "src": "img/lineups/lmx82u5hb4gma.png",
+   "ar": 0.5623
+  },
+  "marks": []
+ }
+]
