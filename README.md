@@ -5,12 +5,13 @@ No build step, no dependencies, no backend.
 
 Map-first, like the old mollylineups.com: red **molly spots** (where you throw), blue **plant
 spots** (where it lands), and a line per lineup. Hover a line for the screenshot with thin arrows;
-hover a spot to filter to everything thrown from / landing there. No position screenshots, no
-description paragraphs, no tutorial/changelog/about/agent tabs.
+hover a spot to filter to everything thrown from / landing there. Text labels sit on the map for
+callouts.
 
 ## Run it
 
-The page fetches `data/lineups.json`, so serve the folder instead of opening the file directly:
+The page fetches `data/lineups.json` and `data/labels.json`, so serve the folder instead of opening
+the file directly:
 
 ```
 python -m http.server 8000
@@ -29,28 +30,29 @@ msedge --app=http://localhost:8000 --window-size=1100,1000
 or the same with `chrome.exe`. Pin it with PowerToys → Always On Top (Win+Ctrl+T). The map and the
 picture stay side by side on desktop.
 
-## Public data vs owner mode
+## What visitors see, and what owner mode adds
 
-The site is a static folder. That decides the whole storage model:
+The site is static, and everyone sees the same published data:
 
-- **Lineups are public.** They live in `data/lineups.json` and `img/lineups/*.png`, committed to
-  the repo. Every visitor sees them, and no visitor can change them from the site.
-- **Labels are private.** They are stored only in your browser (IndexedDB) and are never uploaded
-  or published. Visitors don't see them, and they don't sync to other devices.
-- **Owner mode** keeps the editing controls out of the public view. Open the site once with
-  `?owner=1` (the parameter is cleaned from the address bar afterwards; the normal URL remembers
-  it), or press **Ctrl+Shift+E**. The choice is stored in `localStorage`; `?viewer=1` switches back.
-  In owner mode the header shows **+ Add lineup** and a **⋯** menu with **Labels**, **Save to site**,
-  **Download bundle** and **Exit owner mode**; visitors see none of it.
+- **Lineups** — `data/lineups.json` + `img/lineups/*.png`
+- **Labels** — `data/labels.json`
+
+Visitors get the map, spots, lines, labels, hover previews, filters, time badges and rotation.
+**They cannot add anything.**
+
+**Owner mode** reveals the editing controls. Open the site once with `?owner=1` (the parameter is
+cleaned from the address bar afterwards; the normal URL remembers it), or press **Ctrl+Shift+E**.
+`?viewer=1` switches back to the public view. In owner mode the header shows **+ Add lineup** and a
+**⋯** menu with **Labels**, **Save to site**, **Download bundle** and **Exit owner mode**.
 
 Owner mode is a UI switch, not authentication. The real protection is that the published data is
-static and only someone with write access to the repository can change it. A visitor can edit
-their own browser copy all day; the files on GitHub do not move.
+static and only someone with write access to the repository can change it. See
+[Protecting the data](#protecting-the-data).
 
-## Using it
+## Using it (everyone)
 
 - **Map row** across the top — one click to switch maps.
-- **Hover a line** → that lineup's screenshot appears in the panel. All text labels fade to 5% while
+- **Hover a line** → that lineup's screenshot appears in the panel. **All labels fade to 5%** while
   a lineup is hovered so they don't fight the picture.
 - **Hover a red molly spot** → filter to every lineup thrown from there; **hover a blue plant spot**
   → filter to every lineup landing there. All matching lines highlight and the list filters. The
@@ -61,7 +63,7 @@ their own browser copy all day; the files on GitHub do not move.
   positions rotate; label text stays upright so it stays readable. Rotation is remembered.
 - **Time badge** in the top-right of the picture when the lineup has a pop time.
 - **Drag** → pan, **scroll** → zoom, **Reset** restores the zoom.
-- **Delete** and the **Walk / Jump / Crouch** switch in the panel edit the lineup currently shown.
+- Labels are white at 50% opacity, no background, and fade to 5% while a lineup is hovered.
 
 ## Adding a lineup (owner mode)
 
@@ -69,40 +71,64 @@ their own browser copy all day; the files on GitHub do not move.
 2. Pick the map and stance, optionally enter the pop time, then click where you stand and where it
    lands.
 3. Add **one** screenshot — browse, drag & drop, press **Ctrl+V**, or use **Paste**.
-4. Drag on the screenshot to draw thin arrows at the reference (up to 6). **Undo** / **Clear** fix
-   mistakes.
+4. Drag on the screenshot to draw thin arrows at the reference (up to 6). The arrows slowly pulse
+   between half and full opacity so they're easy to spot; **Undo** / **Clear** fix mistakes.
 5. **Save lineup**. It goes into the browser database and appears on the map immediately.
 
 Screenshots are re-encoded to PNG (max 1440 px wide, metadata stripped) and stored in the browser.
 
-**Labels** live in the ⋯ menu: type a name, click the map, and it is stored locally. Labels are white
-at 50% and are faint (5%) on the add map. They only exist in the browser that created them.
+**Labels** live in the ⋯ menu: type a name, click the map, and it is saved locally. Labels are
+public after you save and push; only you can add or delete them. On the add map they sit at 5%
+opacity for reference.
 
-## Publishing lineups
+## Publishing to the web — step by step
 
-The browser database is the working copy; the published site is the static folder.
+Adding lineups and labels only changes **your browser**. To publish, write the files into your
+local clone and push them to GitHub; Pages serves the result.
 
-- **Save to site** (Chrome/Edge, from the ⋯ menu): pick the repository folder once. It writes
-  `data/lineups.json` and `img/lineups/<id>.png`, then you commit and push:
-  ```
-  git add -A && git commit -m "lineups" && git push
-  ```
-  The folder is remembered; the browser asks for write permission once per session.
-- **Download bundle** (⋯ menu, or the main button in Firefox/Safari): a zip with the same files.
-  Unzip it into the repository root and commit.
+1. **Make sure the repo is cloned locally.** This is
+   `C:\Users\joppe\Documents\Repositories\Brimstones-Second-Monitor`, remote
+   `https://github.com/JoppeMin/Brimstones-Second-Monitor.git`, branch `main`.
+2. **Run the site and enter owner mode:**
+   ```
+   cd C:\Users\joppe\Documents\Repositories\Brimstones-Second-Monitor
+   python -m http.server 8000
+   ```
+   then open <http://localhost:8000/?owner=1> and use **+ Add lineup** / **⋯ → Labels**.
+3. **Write the files into the repo:** **⋯ → Save to site**, then pick the repo folder (the one
+   containing `index.html`). It writes:
+   - `data/lineups.json`
+   - `data/labels.json`
+   - `img/lineups/<id>.png` for new screenshots
 
-On load, lineups from `data/lineups.json` are merged with the browser copy by id. Labels are not
-published and are not part of this merge.
+   The folder is remembered; the browser may ask for write permission once per session.
+4. **Commit and push:**
+   ```
+   cd C:\Users\joppe\Documents\Repositories\Brimstones-Second-Monitor
+   git add -A
+   git commit -m "Add lineups and labels"
+   git push
+   ```
+   **Or with GitHub Desktop:** open the repository, review the changed files, click
+   **Commit to main**, then **Push origin**.
+5. **Wait for Pages.** GitHub Pages redeploys in about a minute; the public URL is
+   <https://joppemin.github.io/Brimstones-Second-Monitor/>. Visitors now see the new lineups and
+   labels.
 
-## Protecting the data
+**No-folder alternative:** **⋯ → Download bundle** gives you a zip containing the same files.
+Unzip it into the repo root, then commit and push as above.
 
-- GitHub Pages (or any static host) only serves files. There is no write endpoint, so a visitor
-  cannot alter the published JSON or images. Publishing means committing with repo access.
-- Save to site writes into a folder **you** pick on your own machine. It is not an upload.
-- Owner mode only hides buttons; it is not a login. Do not treat it as a security boundary.
-- If you later want other people to submit lineups, you need a backend (Cloudflare Worker + D1,
-  Supabase, etc.) with accounts or captchas, rate limits, server-side validation, image re-encoding
-  and a review/publish step. The client-side `sanitize()` checks are for convenience, not security.
+**Good to know**
+
+- Save to site writes into your **local clone**, not to a server. `git push` is the actual upload.
+- If you add lineups and close the browser without saving, they stay in that browser only. Save and
+  push to make them public.
+- The app treats records that came from `data/*.json` as file-sourced: when the file no longer lists
+  them, they are removed on the next load. So deleting a lineup or label and saving/pushing removes
+  it for everyone.
+- Never paste a GitHub token into the page; the folder-picker workflow needs no token.
+- If you edit the JSON by hand, keep `data/lineups.json` and `data/labels.json` as arrays and the
+  image paths under `img/`.
 
 ## Data format
 
@@ -131,9 +157,24 @@ published and are not part of this merge.
 - Arrows are normalized to the image: `x1,y1` is the tail, `x2,y2` the tip, both 0–1. Up to 6.
 - Map art lives in `img/maps/<map>.png` (real PNG, 1000×1000, transparent background).
 
-Labels are local records shaped like
-`{ "id": "g2f3a91c4", "map": "ascent", "text": "A Main", "x": 30.5, "y": 62 }` in IndexedDB; they
-are never written to `data/`.
+`data/labels.json` is an array of:
+
+```json
+{ "id": "g2f3a91c4", "map": "ascent", "text": "A Main", "x": 30.5, "y": 62 }
+```
+
+- `x` / `y` are the centre of the label in the same 0–100 map units.
+- `text` is plain text (max 24 characters); it is escaped when rendered.
+
+## Protecting the data
+
+- Static hosting has no write endpoint, so visitors cannot alter the published JSON or images.
+  Publishing means committing with repository access.
+- Save to site writes into a folder you pick on your own machine. It is not an upload.
+- Owner mode only hides buttons; it is not a login. Do not treat it as a security boundary.
+- If you later want visitors to submit lineups, you need a backend (Cloudflare Worker + D1,
+  Supabase, etc.) with accounts or captchas, rate limits, server-side validation, image re-encoding
+  and a review/publish step. The client-side `sanitize()` checks are for convenience, not security.
 
 ## Notes
 
@@ -143,6 +184,7 @@ are never written to `data/`.
 - Lineups within 5 map units of a landing share one plant spot; throws within 3 units share one
   molly spot. Tune `plantR` / `mollyR` in `CONFIG`.
 - Rotation is a view setting; stored coordinates never change.
+- Arrow pulse respects `prefers-reduced-motion`.
 
 ## Credits
 

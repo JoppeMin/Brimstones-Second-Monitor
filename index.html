@@ -135,10 +135,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .ln .halo{stroke:#fff;stroke-width:.7;opacity:0;fill:none;pointer-events:none}
 .ln.on .halo{opacity:.55}
 .spot{pointer-events:none}
-.spot .dot{stroke:#04070a;stroke-width:.05}
+.spot .dot{stroke:#04070a;stroke-width:.08}
 .spot.molly .dot{fill:var(--molly)}
 .spot.plant .dot{fill:var(--plant)}
-.spot.sel .dot,.spot:hover .dot{stroke:#fff;stroke-width:.12}
+.spot.sel .dot,.spot:hover .dot{stroke:#fff;stroke-width:.15}
 .spot .hit{fill:transparent;pointer-events:auto;cursor:pointer}
 .spot text{font-size:1.9px;font-weight:800;fill:#fff;stroke:#04070a;stroke-width:.5;paint-order:stroke;text-anchor:middle;pointer-events:none;opacity:0;transition:opacity .12s}
 .spot:hover text,.spot.sel text{opacity:1}
@@ -149,9 +149,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .flbl{font-size:2.4px;fill:#fff;stroke:#04070a;stroke-width:.5;paint-order:stroke;font-weight:700;text-anchor:middle}
 
 /* ===== markers over screenshots ===== */
-.mk .halo{fill:none;stroke:#000;stroke-opacity:.55;stroke-width:5.5}
-.mk .ln{fill:none;stroke:var(--mark);stroke-width:2.2;stroke-linecap:round}
-.mk .arrow{fill:var(--mark);stroke:#000;stroke-width:1.6;paint-order:stroke;stroke-linejoin:round}
+.mk .halo{fill:none;stroke:#000;stroke-opacity:.55;stroke-width:3}
+.mk .ln{fill:none;stroke:var(--mark);stroke-width:1.1;stroke-linecap:round}
+.mk .arrow{fill:var(--mark);stroke:#000;stroke-width:.8;paint-order:stroke;stroke-linejoin:round}
+@keyframes mkpulse{0%,100%{opacity:.5}50%{opacity:1}}
+.mk{animation:mkpulse 3.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.mk{animation:none}}
 
 /* ===== add page ===== */
 .page{flex:1;min-height:0;overflow:auto;padding:14px 16px}
@@ -222,7 +225,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 2.5h4.6l6.4 6.4-4.6 4.6-6.4-6.4V2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.2" cy="5.2" r="1.1" fill="currentColor"/></svg>
         <span>Labels</span>
       </button>
-      <button id="saveBtn" class="mi" type="button" title="Write data/lineups.json and img/lineups/*.png into your site folder">
+      <button id="saveBtn" class="mi" type="button" title="Write data/lineups.json, data/labels.json and img/lineups/*.png into your site folder">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3.5h5l1.4 2H14v7.5H2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
         <span id="saveLbl">Save to site</span><span class="dot"></span>
       </button>
@@ -556,6 +559,9 @@ function addLabel(l) {
 function labelsFor(map) {
   return LABELS.filter(l => l.map === map);
 }
+function exportLabels() {
+  return LABELS.slice().sort((a, b) => a.map.localeCompare(b.map) || a.text.localeCompare(b.text));
+}
 function imgUrl(l) {
   if (l.blob) {
     let u = urlCache.get(l.id);
@@ -631,8 +637,8 @@ function spotHtml(c, kind, i) {
   const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ' 0.9 -0.7)"' : '';
   const n = c.n > 1 ? '<text class="cnt" x="0.9" y="-0.7"' + anti + '>' + c.n + '</text>' : '';
   const shape = kind === 'plant'
-    ? '<path class="dot" d="M0 -0.19 L0.19 0 L0 0.19 L-0.19 0 Z"/>'
-    : '<circle class="dot" r="0.155"/>';
+    ? '<path class="dot" d="M0 -0.38 L0.38 0 L0 0.38 L-0.38 0 Z"/>'
+    : '<circle class="dot" r="0.31"/>';
   const title = (kind === 'plant' ? 'Plant spot' : 'Molly spot') + ' · ' + c.n + ' lineup' + (c.n === 1 ? '' : 's');
   return '<g class="spot ' + kind + '" data-kind="' + kind + '" data-ci="' + i + '" transform="translate(' + c.x + ' ' + c.y + ')">' +
     '<title>' + esc(title) + '</title>' + shape + n + '<circle class="hit" r="3.2"/></g>';
@@ -709,10 +715,8 @@ function drawMap() {
   h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
   h += '<g class="mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
   h += '<g class="plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
-  if (OWNER) {
-    const labs = labelsFor(S.map);
-    if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
-  }
+  const labs = labelsFor(S.map);
+  if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
   h += '</g>';
   $('#map').innerHTML = h;
   applyVB();
@@ -731,7 +735,7 @@ function marksSvg(marks, ar) {
     const dx = x2 - x1, dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len;
-    const ah = Math.min(18, len * 0.34);
+    const ah = Math.min(9, len * 0.17);
     const bx = x2 - ux * ah, by = y2 - uy * ah;
     const px = -uy * ah * 0.36, py = ux * ah * 0.36;
     return '<g class="mk"><line class="halo" x1="' + x1 + '" y1="' + y1 + '" x2="' + bx + '" y2="' + by + '"/>' +
@@ -980,10 +984,12 @@ function applyLabelSel() {
 async function placeLabel(x, y) {
   const text = cleanText($('#labelText').value, 24);
   if (!text) { $('#labelText').focus(); toast('Type a label first.', true); return; }
-  const rec = { id: uid('g'), map: S.map, text, x: r1(clamp(x, 0, 100)), y: r1(clamp(y, 0, 100)) };
+  const rec = { id: uid('g'), map: S.map, text, x: r1(clamp(x, 0, 100)), y: r1(clamp(y, 0, 100)), fromFile: false };
   try { await dbPutLabel(rec); } catch (e) { /* memory */ }
   addLabel(rec);
   $('#labelText').value = '';
+  setDirty(true);
+  try { await metaSet('dirty', true); } catch (e) { /* ignore */ }
   drawMap();
   updateLabelBar();
   toast('Label added.');
@@ -994,7 +1000,14 @@ async function removeLabel(id) {
   try { await dbDelLabel(id); } catch (e) { /* ignore */ }
   LABELS = LABELS.filter(x => x.id !== id);
   labelsById.delete(id);
+  try {
+    const removed = new Set((await metaGet('removedLabels')) || []);
+    removed.add(id);
+    await metaSet('removedLabels', Array.from(removed));
+    await metaSet('dirty', true);
+  } catch (e) { /* ignore */ }
   S.selLabel = null;
+  setDirty(true);
   drawMap();
   updateLabelBar();
   toast('Label removed.');
@@ -1019,12 +1032,12 @@ function drawForm() {
   }
   if (F.from) {
     const lx = F.from[0], ly = Math.min(99, F.from[1] + 4.5);
-    h += '<circle class="fmolly" cx="' + F.from[0] + '" cy="' + F.from[1] + '" r="0.155"/>' +
+    h += '<circle class="fmolly" cx="' + F.from[0] + '" cy="' + F.from[1] + '" r="0.31"/>' +
       '<text class="flbl" x="' + lx + '" y="' + ly + '"' + anti(lx, ly) + '>stand</text>';
   }
   if (F.to) {
     const lx = F.to[0], ly = Math.min(99, F.to[1] + 6);
-    h += '<circle class="fplant" cx="' + F.to[0] + '" cy="' + F.to[1] + '" r="0.19"/>' +
+    h += '<circle class="fplant" cx="' + F.to[0] + '" cy="' + F.to[1] + '" r="0.38"/>' +
       '<text class="flbl" x="' + lx + '" y="' + ly + '"' + anti(lx, ly) + '>land</text>';
   }
   const labs = labelsFor(F.map);
@@ -1274,10 +1287,16 @@ async function saveToSite() {
     }
     const json = JSON.stringify(exportEntries(), null, 1) + '\n';
     await writeFile(dataDir, 'lineups.json', new Blob([json], { type: 'application/json' }));
+    const ljson = JSON.stringify(exportLabels(), null, 1) + '\n';
+    await writeFile(dataDir, 'labels.json', new Blob([ljson], { type: 'application/json' }));
     await metaSet('dirty', false);
     await metaSet('removed', []);
+    await metaSet('removedLabels', []);
     setDirty(false);
-    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') +
+    for (const l of LINEUPS) { l.fromFile = true; try { await dbPut(l); } catch (e) { /* ignore */ } }
+    for (const l of LABELS) { l.fromFile = true; try { await dbPutLabel(l); } catch (e) { /* ignore */ } }
+    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') + ', ' +
+      LABELS.length + ' label' + (LABELS.length === 1 ? '' : 's') +
       (imgs ? ' and ' + imgs + ' image' + (imgs === 1 ? '' : 's') : '') + '. Commit and push to publish.');
   } catch (e) {
     if (e && e.name === 'AbortError') toast('Save cancelled.');
@@ -1365,6 +1384,7 @@ async function downloadBundle() {
       if (blob) { files.push({ name: path, blob }); seen.add(path); }
     }
     files.push({ name: 'data/lineups.json', blob: new Blob([JSON.stringify(exportEntries(), null, 1) + '\n'], { type: 'application/json' }) });
+    files.push({ name: 'data/labels.json', blob: new Blob([JSON.stringify(exportLabels(), null, 1) + '\n'], { type: 'application/json' }) });
     const zip = await makeZip(files);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(zip);
@@ -1485,42 +1505,69 @@ function setOwner(v, silent) {
 }
 
 async function load() {
-  /* published lineups first: they must load even when browser storage is unavailable */
-  let file = [];
+  let file = [], fileLabels = [];
   try {
     const res = await fetch('data/lineups.json', { cache: 'no-cache' });
     if (res.ok) file = await res.json();
   } catch (e) { /* offline / served from file:// */ }
+  try {
+    const res = await fetch('data/labels.json', { cache: 'no-cache' });
+    if (res.ok) fileLabels = await res.json();
+  } catch (e) { /* offline / served from file:// */ }
   const list = Array.isArray(file) ? file : (file && Array.isArray(file.lineups) ? file.lineups : []);
+  const llist = Array.isArray(fileLabels) ? fileLabels : (fileLabels && Array.isArray(fileLabels.labels) ? fileLabels.labels : []);
+
+  const fileEntries = [];
+  for (const x of list) { const c = sanitize(x, true); if (c) fileEntries.push(c); }
+  const fileIds = new Set(fileEntries.map(c => c.id));
+  const fileLabelEntries = [];
+  for (const x of llist) { const l = sanitizeLabel(x, true); if (l) fileLabelEntries.push(l); }
+  const fileLabelIds = new Set(fileLabelEntries.map(l => l.id));
 
   try {
     const rows = await dbAll();
     const removed = new Set((await metaGet('removed')) || []);
     dirty = !!(await metaGet('dirty'));
     for (const r of rows) {
+      if (r.fromFile && !fileIds.has(r.id)) { try { await dbDel(r.id); } catch (e) { /* ignore */ } continue; }
       const c = sanitize(r, true);
       if (!c) continue;
       c.blob = r.blob instanceof Blob ? r.blob : null;
+      if (r.fromFile || fileIds.has(c.id)) {
+        c.fromFile = true;
+        if (!r.fromFile) { try { await dbPut(c); } catch (e) { /* ignore */ } }
+      }
       addRecord(c);
     }
-    for (const x of list) {
-      const c = sanitize(x, true);
-      if (!c || byId.has(c.id) || removed.has(c.id)) continue;
+    for (const c of fileEntries) {
+      if (byId.has(c.id) || removed.has(c.id)) continue;
+      c.fromFile = true;
       addRecord(c);
       try { await dbPut(c); } catch (e) { /* ignore */ }
     }
     const labelRows = await dbAllLabels();
+    const removedLabels = new Set((await metaGet('removedLabels')) || []);
     for (const r of labelRows) {
+      if (r.fromFile && !fileLabelIds.has(r.id)) { try { await dbDelLabel(r.id); } catch (e) { /* ignore */ } continue; }
       const l = sanitizeLabel(r, true);
-      if (l) addLabel(l);
+      if (!l) continue;
+      if (r.fromFile || fileLabelIds.has(l.id)) {
+        l.fromFile = true;
+        if (!r.fromFile) { try { await dbPutLabel(l); } catch (e) { /* ignore */ } }
+      }
+      addLabel(l);
+    }
+    for (const l of fileLabelEntries) {
+      if (labelsById.has(l.id) || removedLabels.has(l.id)) continue;
+      l.fromFile = true;
+      addLabel(l);
+      try { await dbPutLabel(l); } catch (e) { /* ignore */ }
     }
   } catch (e) {
     memoryOnly = true;
     console.warn('Browser storage unavailable, running in memory only.', e);
-    for (const x of list) {
-      const c = sanitize(x, true);
-      if (c && !byId.has(c.id)) addRecord(c);
-    }
+    for (const c of fileEntries) { if (!byId.has(c.id)) { c.fromFile = true; addRecord(c); } }
+    for (const l of fileLabelEntries) { if (!labelsById.has(l.id)) { l.fromFile = true; addLabel(l); } }
   }
   sortLineups();
 }
@@ -1760,7 +1807,7 @@ function bindUI() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (!('showDirectoryPicker' in window)) {
     $('#saveLbl').textContent = 'Download bundle';
-    $('#saveBtn').title = 'Download a zip with data/lineups.json and the images';
+    $('#saveBtn').title = 'Download a zip with data/lineups.json, data/labels.json and the images';
     $('#saveDl').hidden = true;
   }
 })();
