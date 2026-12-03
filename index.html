@@ -24,17 +24,17 @@ button{cursor:pointer}
 .mut{color:var(--mut)}
 
 /* ===== header ===== */
-.top{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:56px;background:var(--surf);border-bottom:1px solid var(--line);z-index:20;position:relative}
-.maps{flex:none;display:flex;gap:6px;padding:7px 12px;background:var(--surf);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.top{flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;min-height:48px;background:var(--surf);border-bottom:1px solid var(--line);z-index:20;position:relative}
+.maps{flex:none;display:flex;gap:6px;padding:5px 10px;background:var(--surf);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .maps::-webkit-scrollbar{display:none}
-.maps button{flex:none;background:var(--surf2);border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.maps button{flex:none;background:var(--surf2);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 .maps button:hover{color:var(--ink);border-color:#3a4d60}
 .maps button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.brand{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.01em;margin-right:4px;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:-.01em;margin-right:4px;white-space:nowrap}
 .brand b{font-weight:800}
-.brand svg{width:20px;height:20px}
+.brand svg{width:18px;height:18px}
 .sel{background:var(--surf2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-weight:600;min-width:120px}
-.btn{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-weight:600;white-space:nowrap;transition:border-color .12s,background .12s}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-weight:600;white-space:nowrap;transition:border-color .12s,background .12s}
 .btn:hover{border-color:#3a4d60}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.primary:hover{filter:brightness(1.06)}
@@ -45,7 +45,7 @@ button{cursor:pointer}
 .btn .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:none;flex:none}
 .btn.dirty .dot{display:inline-block}
 .sp{flex:1}
-.count{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.count{color:var(--mut);font-size:12px;white-space:nowrap}
 .icobtn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--mut);flex:none}
 .icobtn:hover{color:var(--ink);border-color:#3a4d60}
 .menu-wrap{position:relative}
@@ -59,7 +59,7 @@ button{cursor:pointer}
 .menu .sep{height:1px;background:var(--line);margin:4px 2px}
 
 /* ===== layout ===== */
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,38vw,940px);gap:10px;padding:10px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(520px,46vw,940px);gap:8px;padding:8px}
 .stage{min-height:0;container-type:size;display:grid;place-items:center}
 .mapbox{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:12px;overflow:hidden;background:#141b22;border:1px solid var(--line);contain:layout paint;touch-action:none;cursor:grab}
 .mapbox.drag{cursor:grabbing}
@@ -100,19 +100,18 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .droprow .drop{margin:0;flex:1}
 
 /* ===== side panel ===== */
-.panel{min-height:0;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel{min-height:0;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.desc{flex:none;padding:8px 12px 0;font-size:13px;line-height:1.35;color:#cfd9e4;overflow-wrap:anywhere}
 .shotbox{flex:1;min-height:0;position:relative;background:#04070a;overflow:hidden}
 .shotbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
 .shotbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shotbox .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
 .shotbox .empty b{color:var(--ink)}
-.detailbar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 10px;border-top:1px solid var(--line);background:#04070a}
-.detail{position:relative;width:240px;height:130px;flex:none;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#000}
+.detailbar{flex:none;display:flex;justify-content:center;padding:10px;border-top:1px solid var(--line);background:#04070a}
+.detail{position:relative;width:480px;max-width:100%;height:260px;flex:none;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#000}
 .detail canvas{display:block;width:100%;height:100%}
-.detailcap{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut);min-width:0}
-.detailcap b{color:var(--ink);font-size:12.5px}
 .timebadge{position:absolute;top:10px;right:12px;z-index:2;background:rgba(4,7,10,.78);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:20px;line-height:1;padding:6px 10px;border-radius:9px;letter-spacing:.01em;backdrop-filter:blur(4px);pointer-events:none}
-.pmeta{flex:none;display:flex;align-items:center;gap:6px;padding:7px 9px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pmeta{flex:none;display:flex;align-items:center;gap:6px;padding:6px 9px;border-top:1px solid var(--line);flex-wrap:wrap}
 .badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--surf2);border:1px solid var(--line);white-space:nowrap}
 .badge.walk{color:var(--walk)}.badge.jump{color:var(--jump)}.badge.crouch{color:var(--crouch)}
 .pmeta .grow{flex:1}
@@ -120,16 +119,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .stancebar button{background:transparent;border:0;padding:3px 7px;font-size:11.5px;color:var(--mut);font-weight:700}
 .stancebar button+button{border-left:1px solid var(--line)}
 .stancebar button[aria-pressed="true"]{background:var(--surf2);color:var(--ink)}
-.plist{flex:none;max-height:34%;overflow:auto;border-top:1px solid var(--line);padding:5px}
-.plist .hd{display:flex;justify-content:space-between;padding:2px 5px 5px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700}
-.plist .none{padding:10px;color:var(--mut);font-size:12.5px}
-.item{display:flex;align-items:center;gap:8px;padding:4px 5px;border-radius:7px;cursor:pointer;border:1px solid transparent}
-.item:hover,.item.on{background:var(--surf2);border-color:var(--line)}
-.item img{width:58px;height:33px;object-fit:cover;border-radius:5px;background:#000;flex:none}
-.item .ph{width:58px;height:33px;border-radius:5px;background:#1b242e;flex:none}
-.item .m{min-width:0;flex:1}
-.item b{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item small{display:block;font-size:11px;color:var(--mut)}
 
 /* ===== svg map ===== */
 .ln .vis{stroke:var(--walk);stroke-width:.15;stroke-linecap:round;opacity:.55;fill:none}
@@ -172,6 +161,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .field{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 .field select{background:var(--surf2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--ink);font-weight:600;font-size:13px;text-transform:none;letter-spacing:0}
 .field input{background:var(--surf2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--ink);font-weight:600;font-size:13px;width:110px;text-transform:none;letter-spacing:0}
+.field.wide{width:100%;margin-bottom:10px}
+.field.wide input{width:100%}
 .chips{display:flex;gap:5px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:var(--surf2);border-radius:7px;padding:5px 10px;font-weight:700;font-size:13px;color:var(--mut)}
 .chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -273,6 +264,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
     </div>
   </section>
   <aside class="panel">
+    <div class="desc" id="shotDesc" hidden></div>
     <div class="shotbox" id="shotbox">
       <img id="shotImg" alt="Reference screenshot" hidden draggable="false">
       <svg id="shotMk" aria-hidden="true"></svg>
@@ -281,17 +273,15 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
     </div>
     <div class="detailbar" id="detailBar" hidden>
       <div class="detail" id="detail"><canvas id="detailCv"></canvas></div>
-      <div class="detailcap"><b>Reference detail</b><span id="detailCap">Arrow 1</span></div>
     </div>
     <div class="pmeta" id="pmeta"></div>
-    <div class="plist" id="plist"></div>
   </aside>
 </main>
 
 <section class="page" id="addview" hidden>
   <div class="page-head">
     <button class="btn ghost" data-back>‹ Back</button>
-    <h1>Add lineup</h1>
+    <h1 id="addTitle">Add lineup</h1>
     <span class="pill" id="addPill">Saved in this browser</span>
     <span class="sp"></span>
     <span class="pill">1 map point → 1 screenshot → save</span>
@@ -304,6 +294,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
         <div class="field">Stance<div id="fStance" class="chips"></div></div>
         <label class="field">Time to pop, s<input type="number" id="fTime" min="0" max="30" step="0.01" placeholder="optional"></label>
       </div>
+      <label class="field wide">One-line description<input id="fDesc" maxlength="160" placeholder="e.g. Stand by the box and aim at the antenna tip."></label>
       <div class="fmap" id="fMapBox"><svg id="fSvg" viewBox="0 0 100 100"></svg></div>
       <div class="hintrow"><span id="fHint"></span><button class="btn sm" id="fReset">Start over</button></div>
     </div>
@@ -474,6 +465,7 @@ function sanitize(x, strict) {
     from, to,
     stance: STANCE[x.stance] ? x.stance : 'walk',
     time: cleanTime(x.time),
+    desc: cleanText(x.desc, 160),
     ar: isFinite(ar) ? clamp(ar, 0.05, 20) : 0.5625,
     src,
     marks: cleanMarks(x.marks),
@@ -761,16 +753,21 @@ function metaHtml(l) {
   ).join('');
   return '<span class="badge ' + l.stance + '">' + STANCE[l.stance] + '</span>' +
     '<span class="grow"></span>' +
-    '<div class="stancebar" role="group" aria-label="Stance">' + chips + '</div>' +
-    '<button class="btn sm ghost" data-del>Delete</button>';
+    (OWNER
+      ? '<div class="stancebar" role="group" aria-label="Stance">' + chips + '</div>' +
+        '<button class="btn sm" data-edit>Edit</button>' +
+        '<button class="btn sm ghost" data-del>Delete</button>'
+      : '');
 }
 function drawShot() {
   const l = preview();
   const img = $('#shotImg'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
+  const dsc = $('#shotDesc');
   if (!l) {
     img.hidden = true;
     mk.hidden = true;
     tm.hidden = true;
+    dsc.hidden = true;
     empty.hidden = false;
     $('#detailBar').hidden = true;
     empty.innerHTML = VIS.length
@@ -788,18 +785,16 @@ function drawShot() {
   mk.innerHTML = marksSvg(l.marks, l.ar);
   if (l.time != null) { tm.textContent = l.time + 's'; tm.hidden = false; }
   else tm.hidden = true;
+  if (l.desc) { dsc.textContent = l.desc; dsc.hidden = false; }
+  else dsc.hidden = true;
   $('#pmeta').innerHTML = metaHtml(l);
-  markRowActive(l.id);
   drawDetail(l);
 }
 function drawDetail(l) {
-  const bar = $('#detailBar'), box = $('#detail'), cv = $('#detailCv'), cap = $('#detailCap');
+  const bar = $('#detailBar'), box = $('#detail'), cv = $('#detailCv');
   const arrow = l && (l.marks || []).find(m => m.k === 'arrow');
   if (!arrow) { bar.hidden = true; return; }
   bar.hidden = false;
-  const arrows = (l.marks || []).filter(m => m.k === 'arrow');
-  const idx = arrows.indexOf(arrow) + 1;
-  cap.textContent = arrows.length > 1 ? 'Arrow ' + idx + ' of ' + arrows.length : 'Arrow ' + idx;
   const u = clamp(+arrow.x2, 0, 1), v = clamp(+arrow.y2, 0, 1);
   const src = imgUrl(l);
   if (!src) { bar.hidden = true; return; }
@@ -831,48 +826,10 @@ function drawDetail(l) {
   img.onerror = () => { if (token === detailToken) bar.hidden = true; };
   if (!img.src) img.src = src;
 }
-function drawList() {
-  const a = activeFilter();
-  const list = a ? a.cluster.items : VIS;
-  let head;
-  if (a) {
-    const single = list.length === 1;
-    head = '<div class="hd"><span>' + list.length + ' lineup' + (single ? '' : 's') + ' ' +
-      (a.kind === 'plant' ? (single ? 'lands here' : 'land here') : (single ? 'throws from here' : 'throw from here')) +
-      '</span><button class="linkbtn" data-clear-filter>Show all</button></div>';
-  } else {
-    head = '<div class="hd"><span>Lineups</span><span>' + VIS.length + '</span></div>';
-  }
-  if (!list.length) {
-    $('#plist').innerHTML = head + '<div class="none">Nothing saved for this map yet.</div>';
-    return;
-  }
-  $('#plist').innerHTML = head + list.map(itemHtml).join('');
-  $$('#plist .item').forEach(el => {
-    el.addEventListener('pointerenter', () => hover(el.dataset.l));
-    el.addEventListener('pointerleave', () => { if (S.hover === el.dataset.l) hover(null); });
-    el.addEventListener('click', () => select(el.dataset.l));
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(el.dataset.l); }
-    });
-  });
-  markRowActive(S.preview);
-}
-function itemHtml(l) {
-  const u = imgUrl(l);
-  const th = u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="ph"></div>';
-  const sub = l.time != null ? l.time + 's' : '';
-  return '<div class="item" role="button" tabindex="0" data-l="' + esc(l.id) + '">' + th +
-    '<div class="m"><b>' + STANCE[l.stance] + '</b><small>' + sub + '</small></div></div>';
-}
-function markRowActive(id) {
-  $$('#plist .item').forEach(el => el.classList.toggle('on', el.dataset.l === id));
-}
 function paint() {
   const act = S.hover || S.sel;
   $$('#map .ln').forEach(g => g.classList.toggle('on', g.dataset.l === act));
   $$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover));
-  markRowActive(S.preview);
 }
 function spotCluster(kind, ci) {
   return (kind === 'plant' ? plantCache : mollyCache)[ci] || null;
@@ -900,7 +857,6 @@ function spotEnter(kind, ci) {
   if (!same) S.filter = { kind, id, clicked: false };
   if (!c.items.some(l => l.id === S.preview)) S.preview = id;
   applyFilter();
-  drawList();
   drawShot();
 }
 function toggleSpot(kind, ci) {
@@ -916,7 +872,6 @@ function toggleSpot(kind, ci) {
     if (!c.items.some(l => l.id === S.preview)) S.preview = id;
   }
   applyFilter();
-  drawList();
   drawShot();
   drawHeader();
   hideHint();
@@ -925,7 +880,6 @@ function clearFilter() {
   if (!S.filter) return;
   S.filter = null;
   applyFilter();
-  drawList();
   drawShot();
   drawHeader();
 }
@@ -935,7 +889,6 @@ function hover(id) {
   if (a && !a.cluster.items.some(l => l.id === id)) {
     S.filter = null;
     applyFilter();
-    drawList();
   }
   S.hover = id || null;
   if (id) S.preview = id;
@@ -962,7 +915,6 @@ function renderAll() {
   sync();
   drawMap();
   drawShot();
-  drawList();
   drawHeader();
 }
 
@@ -1001,6 +953,8 @@ function route() {
   $('#mapStrip').hidden = add;
   if (add) {
     $('#fMap').value = F.map;
+    $('#addTitle').textContent = F.editId ? 'Edit lineup' : 'Add lineup';
+    $('#fSave').textContent = F.editId ? 'Update lineup' : 'Save lineup';
     renderFStance();
     drawForm();
     renderFShot();
@@ -1009,7 +963,36 @@ function route() {
 }
 function openAdd() {
   if (!OWNER) return;
-  if (!F.from && !F.to && !F.file && !F.marks.length) F.map = S.map;
+  resetEditor(S.map);
+  location.hash = 'add';
+}
+function openEdit(l) {
+  if (!OWNER || !l) return;
+  if (F.url && (F.file || F.blob)) URL.revokeObjectURL(F.url);
+  F.editId = l.id;
+  F.map = l.map;
+  F.stance = l.stance;
+  F.from = l.from ? l.from.slice() : null;
+  F.to = l.to ? l.to.slice() : null;
+  F.marks = (l.marks || []).map(m => ({ ...m }));
+  F.ar = l.ar || 0.5625;
+  F.file = null;
+  F.blob = l.blob || null;
+  F.src = l.src || null;
+  F.url = l.blob ? URL.createObjectURL(l.blob) : (l.src || null);
+  $('#fFile').value = '';
+  $('#fMap').value = F.map;
+  $('#fTime').value = l.time != null ? String(l.time) : '';
+  $('#fDesc').value = l.desc || '';
+  $('#fMsg').textContent = '';
+  $('#addTitle').textContent = 'Edit lineup';
+  $('#addPill').textContent = 'Editing an existing lineup';
+  $('#fSave').textContent = 'Update lineup';
+  renderFStance();
+  drawForm();
+  renderFShot();
+  renderMarks();
+  syncAddUI();
   location.hash = 'add';
 }
 
@@ -1068,7 +1051,7 @@ async function removeLabel(id) {
 /* =====================================================================
    8. ADD-A-LINEUP EDITOR
    ===================================================================== */
-const F = { map: 'ascent', stance: 'walk', from: null, to: null, marks: [], ar: 0.5625, file: null, blob: null, url: null, drag: null };
+const F = { map: 'ascent', stance: 'walk', from: null, to: null, desc: '', marks: [], ar: 0.5625, file: null, blob: null, url: null, src: null, editId: null, drag: null };
 
 function renderFStance() {
   $('#fStance').innerHTML = Object.keys(STANCE).map(k =>
@@ -1126,7 +1109,7 @@ function renderMarks() {
   ).join('');
 }
 function syncAddUI() {
-  $('#fSave').disabled = !(F.from && F.to && F.file);
+  $('#fSave').disabled = !(F.from && F.to && (F.file || F.blob || F.src));
   $('#fMarkN').textContent = F.marks.length + '/' + CONFIG.maxMarks;
   $('#fUndo').disabled = !F.marks.length;
   $('#fClearMarks').disabled = !F.marks.length;
@@ -1180,6 +1163,8 @@ async function pickFile(file) {
   if (F.url) URL.revokeObjectURL(F.url);
   F.file = file;
   F.url = URL.createObjectURL(file);
+  F.src = null;
+  F.blob = null;
   try {
     const d = await imageDims(F.url);
     F.ar = clamp(d.h / d.w, 0.05, 20);
@@ -1227,17 +1212,27 @@ function onPaste(e) {
   if (!file && e.clipboardData && e.clipboardData.files && e.clipboardData.files[0]) file = e.clipboardData.files[0];
   if (file) { e.preventDefault(); pickFile(file); toast('Screenshot pasted.'); }
 }
-function clearDraft() {
-  if (F.url) URL.revokeObjectURL(F.url);
-  F.from = null; F.to = null; F.marks = []; F.file = null; F.blob = null; F.url = null;
+function resetEditor(map) {
+  if (F.url && (F.file || F.blob)) URL.revokeObjectURL(F.url);
+  F.map = map || S.map;
+  F.stance = 'walk';
+  F.from = null; F.to = null; F.desc = ''; F.marks = []; F.ar = 0.5625;
+  F.file = null; F.blob = null; F.url = null; F.src = null; F.editId = null; F.drag = null;
   $('#fFile').value = '';
   $('#fTime').value = '';
+  $('#fDesc').value = '';
   $('#fMsg').textContent = '';
+  $('#addTitle').textContent = 'Add lineup';
+  $('#addPill').textContent = 'Saved in this browser';
+  $('#fSave').textContent = 'Save lineup';
+  $('#fMap').value = F.map;
+  renderFStance();
   drawForm();
   renderFShot();
   renderMarks();
   syncAddUI();
 }
+function clearDraft() { resetEditor(F.map); }
 function toPng(file, maxW) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
@@ -1257,21 +1252,38 @@ function toPng(file, maxW) {
   });
 }
 async function saveForm() {
-  if (!F.from || !F.to || !F.file) return;
+  if (!F.from || !F.to) return;
+  const editing = !!F.editId;
+  const old = editing ? byId.get(F.editId) : null;
+  if (!editing && !F.file) return;
+  if (editing && !F.file && !F.blob && !F.src) return;
   const btn = $('#fSave');
   btn.disabled = true;
   $('#fMsg').textContent = 'Saving…';
   try {
-    const png = await toPng(F.file, CONFIG.imgMaxW);
+    const png = F.file ? await toPng(F.file, CONFIG.imgMaxW) : null;
+    const id = editing ? F.editId : uid('l');
     const rec = {
-      id: uid(), map: F.map, stance: F.stance,
+      id, map: F.map, stance: F.stance,
       from: F.from, to: F.to, ar: r4(F.ar),
       time: cleanTime($('#fTime').value),
+      desc: cleanText($('#fDesc').value, 160),
       marks: cleanMarks(F.marks),
-      created: Date.now(), src: null, blob: png
+      created: old ? (old.created || Date.now()) : Date.now(),
+      src: F.src || null,
+      blob: png || (old && old.blob) || null,
+      fromFile: old ? !!old.fromFile : false
     };
+    if (!rec.blob && !rec.src) throw new Error('Add a screenshot first.');
     await dbPut(rec);
-    addRecord(rec);
+    if (editing) {
+      dropUrl(id);
+      const i = LINEUPS.findIndex(x => x.id === id);
+      if (i >= 0) LINEUPS[i] = rec; else addRecord(rec);
+      byId.set(id, rec);
+    } else {
+      addRecord(rec);
+    }
     sortLineups();
     setDirty(true);
     try { await metaSet('dirty', true); } catch (e) { /* ignore */ }
@@ -1284,7 +1296,7 @@ async function saveForm() {
     location.hash = '';
     renderAll();
     preload();
-    toast('Lineup saved. Use “Save to site” to publish it.');
+    toast(editing ? 'Lineup updated. Use “Save to site” to publish the change.' : 'Lineup saved. Use “Save to site” to publish it.');
   } catch (e) {
     $('#fMsg').textContent = 'Could not save: ' + ((e && e.message) || 'error');
     btn.disabled = false;
@@ -1302,6 +1314,7 @@ function exportEntries() {
   return LINEUPS.map(l => ({
     id: l.id, map: l.map,
     from: l.from, to: l.to, stance: l.stance, time: l.time, created: l.created || 0,
+    desc: l.desc || '',
     image: { src: l.src || ('img/lineups/' + l.id + '.png'), ar: l.ar },
     marks: l.marks
   })).sort((a, b) => a.map.localeCompare(b.map) || (a.created - b.created));
@@ -1483,7 +1496,6 @@ async function setStance(l, st) {
   try { await metaSet('dirty', true); } catch (e) { /* ignore */ }
   drawMap();
   drawShot();
-  drawList();
   preload();
 }
 
@@ -1551,6 +1563,7 @@ function setOwner(v, silent) {
   applyOwnerUI();
   drawMap();
   drawHeader();
+  drawShot();
   updateLabelBar();
   if (location.hash === '#add') drawForm();
   if (!silent) toast(OWNER ? 'Owner mode on' : 'Read-only view');
@@ -1758,6 +1771,7 @@ function bindUI() {
   $('#pmeta').addEventListener('click', e => {
     const l = preview();
     if (!l) return;
+    if (e.target.closest('[data-edit]')) { openEdit(l); return; }
     const st = e.target.closest('[data-stance]');
     if (st) { setStance(l, st.dataset.stance); return; }
     const del = e.target.closest('[data-del]');
@@ -1773,10 +1787,6 @@ function bindUI() {
         removeLineup(l);
       }
     }
-  });
-
-  $('#plist').addEventListener('click', e => {
-    if (e.target.closest('[data-clear-filter]')) clearFilter();
   });
 
   /* add form */

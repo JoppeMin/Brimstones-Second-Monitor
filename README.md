@@ -55,14 +55,15 @@ static and only someone with write access to the repository can change it. See
 - **Hover a line** → that lineup's screenshot appears in the panel. **All labels fade to 5%** while
   a lineup is hovered so they don't fight the picture.
 - **Hover a red molly spot** → filter to every lineup thrown from there; **hover a blue plant spot**
-  → filter to every lineup landing there. All matching lines highlight and the list filters. The
-  lineup count appears on the spot while you hover it.
-- **Click a spot** to lock the filter; click it again (or **Show all**) to clear. Hovering a line
+  → filter to every lineup landing there. All matching lines highlight. The lineup count appears on
+  the spot while you hover it.
+- **Click a spot** to lock the filter; click it again (or click empty map) to clear. Hovering a line
   outside the filter clears it too.
 - **↺ / ↻** next to the zoom buttons rotate the map in 90° steps. The map, lines, spots and label
   positions rotate; label text stays upright so it stays readable. Rotation is remembered.
 - **Time badge** in the top-right of the picture when the lineup has a pop time.
-- **Reference detail** strip under the picture: a zoomed crop of the screenshot centred on the first
+- **Description** above the picture — the one-line callout saved with the lineup.
+- **Reference detail** under the picture: a large zoomed crop of the screenshot centred on the first
   arrow's tip, with the arrow itself left out, so you can see the exact pixels to line up.
 - **Drag** → pan, **scroll** → zoom, **Reset** restores the zoom.
 - Labels are white at 50% opacity, no background, and fade to 5% while a lineup is hovered.
@@ -70,14 +71,18 @@ static and only someone with write access to the repository can change it. See
 ## Adding a lineup (owner mode)
 
 1. **+ Add lineup**.
-2. Pick the map and stance, optionally enter the pop time, then click where you stand and where it
-   lands.
+2. Pick the map and stance, optionally enter the pop time, add a **one-line description** (so the
+   player knows the trick at a glance), then click where you stand and where it lands.
 3. Add **one** screenshot — browse, drag & drop, press **Ctrl+V**, or use **Paste**.
 4. Drag on the screenshot to draw thin arrows at the reference (up to 6). The arrows pulse quickly
    (1.6 s) between 10% and full opacity so they're easy to spot; **Undo** / **Clear** fix mistakes.
 5. **Save lineup**. It goes into the browser database and appears on the map immediately.
 
 Screenshots are re-encoded to PNG (max 1440 px wide, metadata stripped) and stored in the browser.
+
+**Editing a lineup:** pin it (click its line), then use **Edit** in the panel. The editor reopens with
+the screenshot, arrows, start/end points, stance, time and description filled in; change anything and
+**Update lineup**. The id and `created` date stay the same.
 
 **Labels** live in the ⋯ menu: type a name, click the map, and it is saved locally. Labels are
 public after you save and push; only you can add or delete them. On the add map they sit at 5%
@@ -144,6 +149,7 @@ Unzip it into the repo root, then commit and push as above.
   "to": [30.1, 14.4],
   "stance": "jump",
   "time": 5.89,
+  "desc": "Stand by the box and aim at the antenna tip.",
   "created": 1730000000000,
   "image": { "src": "img/lineups/l2f3a91c4.png", "ar": 0.5625 },
   "marks": [
@@ -155,6 +161,7 @@ Unzip it into the repo root, then commit and push as above.
 - `from` / `to` are 0–100 map units: the molly spot and the plant spot.
 - `stance` is `walk`, `jump` or `crouch`.
 - `time` is the optional seconds-to-pop (0–30, two decimals) or `null`.
+- `desc` is the optional one-line callout (max 160 characters), shown above the screenshot.
 - `ar` is image height ÷ width.
 - Arrows are normalized to the image: `x1,y1` is the tail, `x2,y2` the tip, both 0–1. Up to 6.
 - Map art lives in `img/maps/<map>.png` (real PNG, 1000×1000, transparent background).
@@ -181,6 +188,8 @@ Unzip it into the repo root, then commit and push as above.
 ## Notes
 
 - Everything is local: no accounts, no tracking, no server, no external requests.
+- The right panel is width-first (46vw) and has no lineup list: use the map lines and spots to
+  browse, and the panel keeps the screenshot, description and reference detail as large as possible.
 - Storage: IndexedDB (lineups, labels, images, the remembered folder) and a few small
   `localStorage` keys (`bs_map`, `bs_rot`, `bs_owner`, `bs_hint`).
 - Lineups snap into one spot only when the two spot icons would touch: 0.62 map units for molly
