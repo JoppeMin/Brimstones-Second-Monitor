@@ -63,6 +63,30 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(10,14,18,.72);color:#c7d2de;font-size:12px;z-index:3;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 .hint.off{opacity:0}
 
+/* ===== labels + target view ===== */
+.mapbox.labelmode{cursor:crosshair}
+.mapbox.labelmode.drag{cursor:grabbing}
+.mapbox.labelmode .legend{display:none}
+.labelbar{position:absolute;left:10px;top:10px;z-index:6;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;background:rgba(10,14,18,.88);border:1px solid var(--line);backdrop-filter:blur(6px);max-width:calc(100% - 20px);flex-wrap:wrap}
+.labelbar input{background:var(--surf2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;width:150px;font-size:13px}
+.labelbar .lbhint{font-size:11.5px;color:var(--mut)}
+.lab{pointer-events:none}
+.lab rect{fill:rgba(8,12,16,.72);stroke:rgba(255,255,255,.22);stroke-width:.12}
+.lab text{font-size:2.4px;font-weight:700;fill:#e9f0f7;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}
+.lab.edit{pointer-events:auto;cursor:pointer}
+.lab.edit rect{stroke:rgba(255,255,255,.5)}
+.lab.sel rect{stroke:var(--acc);stroke-width:.34}
+.lab.sel text{fill:#fff}
+.ln.hot .vis{stroke-width:1;opacity:.95}
+.ln.dim{opacity:.2}
+.src.dim{opacity:.2}
+.fire.sel .fl{stroke:#fff;stroke-width:2.2}
+.fire.sel .halo{fill:rgba(255,106,61,.16)}
+.fire.dim{opacity:.35}
+.linkbtn{background:none;border:0;color:var(--acc);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:0;cursor:pointer}
+.droprow{display:flex;gap:8px;margin-bottom:8px}
+.droprow .drop{margin:0;flex:1}
+
 /* ===== side panel ===== */
 .panel{min-height:0;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .shotbox{flex:1;min-height:0;position:relative;background:#04070a;overflow:hidden}
@@ -179,9 +203,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
     </button>
     <div id="sitePop" class="pop" hidden></div>
   </div>
+  <button id="lblBtn" class="btn ghost" aria-pressed="false" title="Add text labels to the map">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 2.5h4.6l6.4 6.4-4.6 4.6-6.4-6.4V2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.2" cy="5.2" r="1.1" fill="currentColor"/></svg>
+    <span>Labels</span>
+  </button>
   <div class="sp"></div>
   <span id="count" class="count"></span>
-  <button id="saveBtn" class="btn" title="Write data/lineups.json and img/lineups/*.png into your site folder">
+  <button id="saveBtn" class="btn" title="Write data/lineups.json, data/labels.json and img/lineups/*.png into your site folder">
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M2.5 12.5v1h11v-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span id="saveLbl">Save to site</span><span class="dot"></span>
   </button>
@@ -199,6 +227,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
         <span><i style="background:var(--walk)"></i>Normal</span>
         <span><i style="background:var(--jump)"></i>Jump</span>
         <span><i style="background:var(--crouch)"></i>Crouch</span>
+      </div>
+      <div class="labelbar" id="labelBar" hidden>
+        <input id="labelText" maxlength="24" placeholder="Label text" autocomplete="off" aria-label="Label text">
+        <span class="lbhint">then click the map</span>
+        <button class="btn sm" id="labelDel" disabled>Delete</button>
+        <button class="btn sm" id="labelDone">Done</button>
       </div>
       <div class="tools">
         <button id="zo" aria-label="Zoom out">−</button>
@@ -240,7 +274,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
     </div>
     <div class="card">
       <h2>2 · Screenshot + reference marks</h2>
-      <label class="drop" id="fDrop">Choose a screenshot (PNG / JPG / WebP)<input type="file" id="fFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <div class="droprow">
+        <label class="drop" id="fDrop">Choose a screenshot or press Ctrl+V<input type="file" id="fFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <button class="btn" id="fPaste" type="button" title="Paste an image from the clipboard">Paste</button>
+      </div>
       <div class="fshot empty" id="fShot"><div class="fempty">No screenshot yet.</div></div>
       <div class="toolsrow">
         <button class="btn sm" data-tool="circle" aria-pressed="true">○ Circle</button>
@@ -319,7 +356,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const r1 = v => Math.round(v * 10) / 10;
 const r4 = v => Math.round(v * 1e4) / 1e4;
-const uid = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = (p = 'l') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function mapPoint(el, e) {
   const p = new DOMPoint(e.clientX, e.clientY);
@@ -364,6 +401,26 @@ function cleanMarks(a) {
   }
   return out;
 }
+function cleanText(s, n) {
+  return String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 30);
+}
+function sanitizeLabel(x, strict) {
+  if (!x || typeof x !== 'object') return null;
+  const map = String(x.map || '');
+  if (!MAPS[map]) return null;
+  const text = cleanText(x.text, 24);
+  if (!text) return null;
+  const px = +x.x, py = +x.y;
+  if (!isFinite(px) || !isFinite(py)) return null;
+  const idOk = typeof x.id === 'string' && ID_RE.test(x.id);
+  if (strict && !idOk) return null;
+  return {
+    id: idOk ? x.id : uid('g'),
+    map, text,
+    x: r1(clamp(px, 0, 100)),
+    y: r1(clamp(py, 0, 100))
+  };
+}
 function sanitize(x, strict) {
   if (!x || typeof x !== 'object') return null;
   const map = String(x.map || '');
@@ -392,12 +449,12 @@ function sanitize(x, strict) {
 /* =====================================================================
    4. STATE + STORAGE (IndexedDB; browser is the working database)
    ===================================================================== */
-const S = { map: 'ascent', site: 'All', hover: null, sel: null, preview: null };
-let LINEUPS = [], VIS = [], dirty = false, memoryOnly = false;
-const byId = new Map();
+const S = { map: 'ascent', site: 'All', hover: null, sel: null, preview: null, target: null, labelMode: false, selLabel: null };
+let LINEUPS = [], VIS = [], LABELS = [], dirty = false, memoryOnly = false, clustersCache = [];
+const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
 
-const DB_NAME = 'brimstone-lineups', DB_VER = 1;
+const DB_NAME = 'brimstone-lineups', DB_VER = 2;
 let dbP = null;
 const memMeta = new Map();
 
@@ -409,6 +466,7 @@ function openDB() {
     r.onupgradeneeded = () => {
       const db = r.result;
       if (!db.objectStoreNames.contains('lineups')) db.createObjectStore('lineups', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('labels')) db.createObjectStore('labels', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
     };
     r.onsuccess = () => res(r.result);
@@ -432,6 +490,20 @@ async function dbDel(id) {
   const db = await openDB();
   await reqP(db.transaction('lineups', 'readwrite').objectStore('lineups').delete(id));
 }
+async function dbAllLabels() {
+  const db = await openDB();
+  return reqP(db.transaction('labels').objectStore('labels').getAll());
+}
+async function dbPutLabel(rec) {
+  if (memoryOnly) return;
+  const db = await openDB();
+  await reqP(db.transaction('labels', 'readwrite').objectStore('labels').put(rec));
+}
+async function dbDelLabel(id) {
+  if (memoryOnly) return;
+  const db = await openDB();
+  await reqP(db.transaction('labels', 'readwrite').objectStore('labels').delete(id));
+}
 async function metaGet(k) {
   if (memoryOnly) return memMeta.get(k);
   const db = await openDB();
@@ -451,6 +523,17 @@ function addRecord(rec) {
 function sortLineups() {
   LINEUPS.sort((a, b) => (b.created || 0) - (a.created || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+function addLabel(l) {
+  if (!l || labelsById.has(l.id)) return;
+  LABELS.push(l);
+  labelsById.set(l.id, l);
+}
+function labelsFor(map) {
+  return LABELS.filter(l => l.map === map);
+}
+function exportLabels() {
+  return LABELS.slice().sort((a, b) => a.map.localeCompare(b.map) || a.text.localeCompare(b.text));
+}
 function imgUrl(l) {
   if (l.blob) {
     let u = urlCache.get(l.id);
@@ -465,13 +548,26 @@ function dropUrl(id) {
 }
 function sync() {
   VIS = LINEUPS.filter(l => l.map === S.map && (S.site === 'All' || l.site === S.site));
+  clustersCache = clusters(VIS);
+  if (S.target && !targetCluster()) S.target = null;
   const ids = new Set(VIS.map(l => l.id));
   if (S.preview && !ids.has(S.preview)) S.preview = null;
   if (S.sel && !ids.has(S.sel)) S.sel = null;
   if (S.hover && !ids.has(S.hover)) S.hover = null;
-  if (!S.preview && VIS[0]) S.preview = VIS[0].id;
+  if (!S.preview) {
+    const list = shownList();
+    if (list[0]) S.preview = list[0].id;
+  }
 }
 const preview = () => byId.get(S.preview) || null;
+function targetCluster() {
+  if (!S.target) return null;
+  return clustersCache.find(c => c.items.some(l => l.id === S.target)) || null;
+}
+function shownList() {
+  const c = targetCluster();
+  return c ? c.items : VIS;
+}
 
 /* =====================================================================
    5. MAP VIEW
@@ -491,9 +587,10 @@ function gridSvg() {
   }
   return h + '</g>';
 }
-function fireIcon(x, y, n, fid) {
+function fireIcon(x, y, n, fid, ci) {
   const label = n > 1 ? '<text x="3.6" y="-2.4">' + n + '</text>' : '';
-  return '<g class="fire" transform="translate(' + x + ' ' + y + ')"' + (fid ? ' data-f="' + esc(fid) + '"' : '') + '>' +
+  const ciAttr = ci == null ? '' : ' data-ci="' + ci + '"';
+  return '<g class="fire" transform="translate(' + x + ' ' + y + ')"' + ciAttr + (fid ? ' data-f="' + esc(fid) + '"' : '') + '>' +
     '<circle class="halo" r="3.1"/>' +
     '<path class="fl" transform="translate(-3.24 -3.1) scale(.27)" d="' + CONFIG.fire + '"/>' +
     label +
@@ -509,11 +606,19 @@ function lineHtml(l) {
     '</g>';
 }
 function srcHtml(l) {
-  return '<circle class="src ' + l.stance + '" cx="' + l.from[0] + '" cy="' + l.from[1] + '" r="1.05"/>';
+  return '<circle class="src ' + l.stance + '" data-l="' + esc(l.id) + '" cx="' + l.from[0] + '" cy="' + l.from[1] + '" r="1.05"/>';
+}
+function labelHtml(l) {
+  const w = Math.max(7, l.text.length * 1.4 + 3);
+  const cls = 'lab' + (S.labelMode ? ' edit' : '') + (S.selLabel === l.id ? ' sel' : '');
+  return '<g class="' + cls + '" data-lb="' + esc(l.id) + '" transform="translate(' + l.x + ' ' + l.y + ')">' +
+    '<rect x="' + (-w / 2).toFixed(1) + '" y="-2.1" width="' + w.toFixed(1) + '" height="4.2" rx="1.2"/>' +
+    '<text y="0">' + esc(l.text) + '</text>' +
+    '</g>';
 }
 function clusters(list) {
   const out = [];
-  const sorted = list.slice().sort((a, b) => (a.created || 0) - (b.created || 0) || (a.id < b.id ? -1 : 1));
+  const sorted = list.slice().sort((a, b) => (b.created || 0) - (a.created || 0) || (a.id < b.id ? -1 : 1));
   for (const l of sorted) {
     let best = null, bd = CONFIG.clusterR;
     for (const c of out) {
@@ -545,16 +650,23 @@ function bindHover() {
     g.addEventListener('pointerenter', () => hover(g.dataset.l));
     g.addEventListener('pointerleave', () => { if (S.hover === g.dataset.l) hover(null); });
   });
+  $$('#map .fires .fire').forEach(g => {
+    const ci = +g.dataset.ci;
+    if (!isNaN(ci)) g.addEventListener('pointerenter', () => setTarget(ci));
+  });
 }
 function drawMap() {
-  const cl = clusters(VIS);
+  const cl = clustersCache;
   let h = base(S.map);
   h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
   h += '<g class="srcs">' + VIS.map(srcHtml).join('') + '</g>';
-  h += '<g class="fires">' + cl.map(c => fireIcon(c.x, c.y, c.n, c.items[0].id)).join('') + '</g>';
+  h += '<g class="fires">' + cl.map((c, i) => fireIcon(c.x, c.y, c.n, c.items[0].id, i)).join('') + '</g>';
+  const labs = labelsFor(S.map);
+  if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
   $('#map').innerHTML = h;
   applyVB();
   bindHover();
+  applyTarget();
   paint();
 }
 
@@ -611,12 +723,20 @@ function drawShot() {
   markRowActive(l.id);
 }
 function drawList() {
-  const head = '<div class="hd"><span>Lineups</span><span>' + VIS.length + '</span></div>';
-  if (!VIS.length) {
+  const c = targetCluster();
+  const list = c ? c.items : VIS;
+  let head;
+  if (c) {
+    head = '<div class="hd"><span>' + list.length + ' lineup' + (list.length === 1 ? '' : 's') +
+      ' land' + (list.length === 1 ? 's' : '') + ' here</span><button class="linkbtn" data-clear-target>Show all</button></div>';
+  } else {
+    head = '<div class="hd"><span>Lineups</span><span>' + VIS.length + '</span></div>';
+  }
+  if (!list.length) {
     $('#plist').innerHTML = head + '<div class="none">Nothing saved for this map yet.</div>';
     return;
   }
-  $('#plist').innerHTML = head + VIS.map(itemHtml).join('');
+  $('#plist').innerHTML = head + list.map(itemHtml).join('');
   $$('#plist .item').forEach(el => {
     el.addEventListener('pointerenter', () => hover(el.dataset.l));
     el.addEventListener('pointerleave', () => { if (S.hover === el.dataset.l) hover(null); });
@@ -641,7 +761,56 @@ function paint() {
   $$('#map .ln').forEach(g => g.classList.toggle('on', g.dataset.l === act));
   markRowActive(S.preview);
 }
+function applyTarget() {
+  const c = targetCluster();
+  const hot = c ? new Set(c.items.map(l => l.id)) : null;
+  $$('#map .ln').forEach(g => {
+    g.classList.toggle('hot', !!hot && hot.has(g.dataset.l));
+    g.classList.toggle('dim', !!hot && !hot.has(g.dataset.l));
+  });
+  $$('#map .src').forEach(g => g.classList.toggle('dim', !!hot && !hot.has(g.dataset.l)));
+  $$('#map .fires .fire').forEach(g => {
+    const ci = +g.dataset.ci;
+    const cc = clustersCache[ci];
+    const sel = !!c && !!cc && cc.items[0].id === c.items[0].id;
+    g.classList.toggle('sel', sel);
+    g.classList.toggle('dim', !!hot && !sel);
+  });
+}
+function setTarget(ci) {
+  if (S.labelMode) return;
+  const c = clustersCache[ci];
+  if (!c) return;
+  S.target = c.items[0].id;
+  S.hover = null;
+  S.sel = null;
+  if (!c.items.some(l => l.id === S.preview)) S.preview = c.items[0].id;
+  applyTarget();
+  paint();
+  drawList();
+  drawShot();
+  drawHeader();
+  hideHint();
+}
+function clearTarget() {
+  if (!S.target) return;
+  S.target = null;
+  applyTarget();
+  paint();
+  drawList();
+  drawShot();
+  drawHeader();
+}
 function hover(id) {
+  if (S.labelMode) return;
+  if (S.target) {
+    const c = targetCluster();
+    if (c && !c.items.some(l => l.id === id)) {
+      S.target = null;
+      applyTarget();
+      drawList();
+    }
+  }
   S.hover = id || null;
   if (id) S.preview = id;
   paint();
@@ -658,6 +827,11 @@ function drawHeader() {
   $('#mapSel').value = S.map;
   $('#siteLbl').textContent = S.site === 'All' ? 'Sites' : 'Site ' + S.site;
   $('#siteBtn').classList.toggle('on', S.site !== 'All');
+  $('#lblBtn').classList.toggle('on', S.labelMode);
+  $('#lblBtn').setAttribute('aria-pressed', String(S.labelMode));
+  $('#labelBar').hidden = !S.labelMode;
+  $('#mapbox').classList.toggle('labelmode', S.labelMode);
+  $('#labelDel').disabled = !S.selLabel;
   $('#saveBtn').classList.toggle('dirty', dirty);
 }
 function renderAll() {
@@ -689,6 +863,7 @@ function setSite(s) {
   if (s !== 'All' && !MAPS[S.map].sites.includes(s)) s = 'All';
   S.site = s;
   S.hover = null; S.sel = null; S.preview = null;
+  S.target = null; S.selLabel = null;
   buildSitePop();
   closeSite();
   renderAll();
@@ -713,6 +888,57 @@ function openAdd() {
     F.site = MAPS[F.map].sites[0];
   }
   location.hash = 'add';
+}
+
+/* map labels: type a text, then click the map */
+function toggleLabels(force) {
+  S.labelMode = force === undefined ? !S.labelMode : !!force;
+  if (!S.labelMode) S.selLabel = null;
+  S.hover = null;
+  S.sel = null;
+  if (S.labelMode) S.target = null;
+  drawMap();
+  drawHeader();
+  updateLabelBar();
+  if (S.labelMode) $('#labelText').focus();
+}
+function updateLabelBar() {
+  $('#labelDel').disabled = !S.selLabel;
+}
+function applyLabelSel() {
+  $$('#map [data-lb]').forEach(g => g.classList.toggle('sel', g.dataset.lb === S.selLabel));
+  updateLabelBar();
+}
+async function placeLabel(x, y) {
+  const text = cleanText($('#labelText').value, 24);
+  if (!text) { $('#labelText').focus(); toast('Type a label first.', true); return; }
+  const rec = { id: uid('g'), map: S.map, text, x: r1(clamp(x, 0, 100)), y: r1(clamp(y, 0, 100)) };
+  try { await dbPutLabel(rec); } catch (e) { /* memory */ }
+  addLabel(rec);
+  $('#labelText').value = '';
+  setDirty(true);
+  try { await metaSet('dirty', true); } catch (e) { /* ignore */ }
+  drawMap();
+  updateLabelBar();
+  toast('Label added.');
+}
+async function removeLabel(id) {
+  const l = labelsById.get(id);
+  if (!l) return;
+  try { await dbDelLabel(id); } catch (e) { /* ignore */ }
+  LABELS = LABELS.filter(x => x.id !== id);
+  labelsById.delete(id);
+  try {
+    const removed = new Set((await metaGet('removedLabels')) || []);
+    removed.add(id);
+    await metaSet('removedLabels', Array.from(removed));
+    await metaSet('dirty', true);
+  } catch (e) { /* ignore */ }
+  S.selLabel = null;
+  setDirty(true);
+  drawMap();
+  updateLabelBar();
+  toast('Label removed.');
 }
 
 /* =====================================================================
@@ -851,6 +1077,37 @@ async function pickFile(file) {
   renderMarks();
   syncAddUI();
 }
+async function pasteFromClipboard() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('unsupported');
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      const ext = type.split('/')[1] || 'png';
+      pickFile(new File([blob], 'clipboard.' + ext, { type }));
+      toast('Screenshot pasted.');
+      return;
+    }
+    toast('No image found in the clipboard.', true);
+  } catch (e) {
+    toast('Clipboard read was blocked — press Ctrl+V instead.', true);
+  }
+}
+function onPaste(e) {
+  if (location.hash !== '#add') return;
+  let file = null;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (items) {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.type && it.type.startsWith('image/')) { file = it.getAsFile(); if (file) break; }
+    }
+  }
+  if (!file && e.clipboardData && e.clipboardData.files && e.clipboardData.files[0]) file = e.clipboardData.files[0];
+  if (file) { e.preventDefault(); pickFile(file); toast('Screenshot pasted.'); }
+}
 function clearDraft() {
   if (F.url) URL.revokeObjectURL(F.url);
   F.from = null; F.to = null; F.marks = []; F.file = null; F.blob = null; F.url = null;
@@ -902,6 +1159,7 @@ async function saveForm() {
     S.preview = rec.id;
     S.sel = rec.id;
     S.hover = null;
+    S.target = null;
     clearDraft();
     location.hash = '';
     renderAll();
@@ -961,10 +1219,14 @@ async function saveToSite() {
     }
     const json = JSON.stringify(exportEntries(), null, 1) + '\n';
     await writeFile(dataDir, 'lineups.json', new Blob([json], { type: 'application/json' }));
+    const ljson = JSON.stringify(exportLabels(), null, 1) + '\n';
+    await writeFile(dataDir, 'labels.json', new Blob([ljson], { type: 'application/json' }));
     await metaSet('dirty', false);
     await metaSet('removed', []);
+    await metaSet('removedLabels', []);
     setDirty(false);
-    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') +
+    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') + ', ' +
+      LABELS.length + ' label' + (LABELS.length === 1 ? '' : 's') +
       (imgs ? ' and ' + imgs + ' image' + (imgs === 1 ? '' : 's') : '') + '. Commit and push to publish.');
   } catch (e) {
     if (e && e.name === 'AbortError') toast('Save cancelled.');
@@ -1052,6 +1314,7 @@ async function downloadBundle() {
       if (blob) { files.push({ name: path, blob }); seen.add(path); }
     }
     files.push({ name: 'data/lineups.json', blob: new Blob([JSON.stringify(exportEntries(), null, 1) + '\n'], { type: 'application/json' }) });
+    files.push({ name: 'data/labels.json', blob: new Blob([JSON.stringify(exportLabels(), null, 1) + '\n'], { type: 'application/json' }) });
     const zip = await makeZip(files);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(zip);
@@ -1129,12 +1392,17 @@ function hideHint() {
 
 async function load() {
   /* published data first: it must load even when browser storage is unavailable */
-  let file = [];
+  let file = [], fileLabels = [];
   try {
     const res = await fetch('data/lineups.json', { cache: 'no-cache' });
     if (res.ok) file = await res.json();
   } catch (e) { /* offline / served from file:// */ }
+  try {
+    const res = await fetch('data/labels.json', { cache: 'no-cache' });
+    if (res.ok) fileLabels = await res.json();
+  } catch (e) { /* no labels file yet */ }
   const list = Array.isArray(file) ? file : (file && Array.isArray(file.lineups) ? file.lineups : []);
+  const llist = Array.isArray(fileLabels) ? fileLabels : (fileLabels && Array.isArray(fileLabels.labels) ? fileLabels.labels : []);
 
   try {
     const rows = await dbAll();
@@ -1152,12 +1420,28 @@ async function load() {
       addRecord(c);
       try { await dbPut(c); } catch (e) { /* ignore */ }
     }
+    const labelRows = await dbAllLabels();
+    const removedLabels = new Set((await metaGet('removedLabels')) || []);
+    for (const r of labelRows) {
+      const l = sanitizeLabel(r, true);
+      if (l) addLabel(l);
+    }
+    for (const x of llist) {
+      const l = sanitizeLabel(x, true);
+      if (!l || labelsById.has(l.id) || removedLabels.has(l.id)) continue;
+      addLabel(l);
+      try { await dbPutLabel(l); } catch (e) { /* ignore */ }
+    }
   } catch (e) {
     memoryOnly = true;
     console.warn('Browser storage unavailable, running in memory only.', e);
     for (const x of list) {
       const c = sanitize(x, true);
       if (c && !byId.has(c.id)) addRecord(c);
+    }
+    for (const x of llist) {
+      const l = sanitizeLabel(x, true);
+      if (l && !labelsById.has(l.id)) addLabel(l);
     }
   }
   sortLineups();
@@ -1170,6 +1454,7 @@ function bindUI() {
     S.map = e.target.value;
     if (S.site !== 'All' && !MAPS[S.map].sites.includes(S.site)) S.site = 'All';
     S.hover = null; S.sel = null; S.preview = null;
+    S.target = null; S.selLabel = null;
     resetVB();
     buildSitePop();
     renderAll();
@@ -1191,6 +1476,12 @@ function bindUI() {
   });
 
   $('#addBtn').addEventListener('click', openAdd);
+  $('#lblBtn').addEventListener('click', () => toggleLabels());
+  $('#labelDone').addEventListener('click', () => toggleLabels(false));
+  $('#labelDel').addEventListener('click', () => { if (S.selLabel) removeLabel(S.selLabel); });
+  $('#labelText').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); toast('Click the map to place the label.'); }
+  });
   $$('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = ''; }));
   $('#saveBtn').addEventListener('click', saveToSite);
   $('#saveDl').addEventListener('click', downloadBundle);
@@ -1225,18 +1516,30 @@ function bindUI() {
       applyVB();
     }
   });
-  svg.addEventListener('pointerup', () => {
+  svg.addEventListener('pointerup', e => {
     if (!drag) return;
     const d = drag;
     drag = null;
     $('#mapbox').classList.remove('drag');
     if (d.moved) return;
     hideHint();
+    if (S.labelMode) {
+      const lb = d.el.closest('[data-lb]');
+      if (lb) {
+        S.selLabel = lb.dataset.lb;
+        applyLabelSel();
+      } else {
+        const p = mapPoint(svg, e);
+        placeLabel(p[0], p[1]);
+      }
+      return;
+    }
     const f = d.el.closest('[data-f]');
-    if (f) { select(f.dataset.f); return; }
+    if (f) { const ci = +f.dataset.ci; if (!isNaN(ci)) { setTarget(ci); return; } }
     const g = d.el.closest('[data-l]');
     if (g) { select(g.dataset.l); return; }
     S.sel = null;
+    clearTarget();
     paint();
   });
   svg.addEventListener('pointercancel', () => { drag = null; $('#mapbox').classList.remove('drag'); });
@@ -1292,6 +1595,10 @@ function bindUI() {
     }
   });
 
+  $('#plist').addEventListener('click', e => {
+    if (e.target.closest('[data-clear-target]')) clearTarget();
+  });
+
   /* add form */
   $('#fMap').addEventListener('change', e => {
     F.map = e.target.value;
@@ -1332,6 +1639,8 @@ function bindUI() {
     const f = e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) pickFile(f);
   });
+  $('#fPaste').addEventListener('click', pasteFromClipboard);
+  document.addEventListener('paste', onPaste);
   $$('[data-tool]').forEach(b => b.addEventListener('click', () => {
     F.tool = b.dataset.tool;
     $$('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -1353,6 +1662,8 @@ function bindUI() {
     if (e.key !== 'Escape') return;
     if (!$('#lb').hidden) { $('#lb').hidden = true; return; }
     if (!$('#sitePop').hidden) { closeSite(); return; }
+    if (S.labelMode) { toggleLabels(false); return; }
+    if (S.target) { clearTarget(); return; }
     if (location.hash === '#add') { location.hash = ''; }
   });
 }
@@ -1374,11 +1685,12 @@ function bindUI() {
   setDirty(dirty);
   route();
   renderAll();
+  updateLabelBar();
   preload();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (!('showDirectoryPicker' in window)) {
     $('#saveLbl').textContent = 'Download bundle';
-    $('#saveBtn').title = 'Download a zip with data/lineups.json and the images';
+    $('#saveBtn').title = 'Download a zip with data/lineups.json, data/labels.json and the images';
     $('#saveDl').hidden = true;
   }
 })();
