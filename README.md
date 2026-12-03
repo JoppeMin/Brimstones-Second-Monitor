@@ -1,97 +1,103 @@
 # Brimstone Lineups
 
-A static site: no build step, no dependencies. Everything is in `index.html`.
+A single-file lineup reference for Brimstone mollies, built for a second monitor while you play.
+No build step, no dependencies, no backend.
+
+Pick the map you are on and hover any line on the minimap: the reference screenshot with its aim
+marks appears in the side panel. The line runs from where you stand to where the molly lands, and
+the stance is colour-coded (orange = normal, cyan = jump throw, green = crouch).
+
+## Run it
+
+The page fetches `data/lineups.json`, so serve the folder instead of opening the file directly:
 
 ```
-index.html          the whole app (CONFIG block at the top of the script)
-data/lineups.json   published lineups (start empty: [])
-data/regions.json   named map regions used to auto-title lineups (start empty: [])
-img/maps/*.png      map backgrounds (replace with real minimaps, keep the file names)
-img/lineups/        screenshots referenced by lineups.json
+python -m http.server 8000
 ```
 
-## Host it free on GitHub Pages
+Then open <http://localhost:8000>.
 
-1. Create a GitHub account and a new **public** repository (e.g. `brimstone-lineups`).
-2. Upload everything in this folder (drag and drop in the browser works), or with git:
-   ```
-   git init && git add . && git commit -m "first version"
-   git branch -M main
-   git remote add origin https://github.com/YOU/brimstone-lineups.git
-   git push -u origin main
-   ```
-3. Repository **Settings → Pages → Build and deployment**: Source "Deploy from a branch", branch `main`, folder `/ (root)`. Save.
-4. After about a minute it is live at `https://YOU.github.io/brimstone-lineups/`. Every push to `main` redeploys it.
+## Put it on a second monitor
 
-Alternatives with the same workflow: Cloudflare Pages, Netlify, GitLab Pages (all have free tiers).
+Chromium app window (no tabs, no address bar):
 
-## Add lineups (the Git workflow)
+```
+msedge --app=http://localhost:8000 --window-size=1100,1000
+```
 
-1. Open the site, click **Add lineup**, place it, add screenshots and markers.
-2. Click **Copy share code**, or go to **Admin → Export lineups.json**.
-3. Paste the entries into `data/lineups.json` (it is a JSON array) and commit.
-4. Screenshots: save them as JPG/PNG/WebP in `img/lineups/` and reference them as
-   `"images": {"stand": "img/lineups/a-stand.jpg", "aim": "img/lineups/a-aim.jpg", "land": "img/lineups/a-land.jpg"}`.
-   Only paths under `img/` are accepted.
+or the same with `chrome.exe`. Pin it with PowerToys → Always On Top (Win+Ctrl+T) or your monitor
+tool of choice. The layout is fixed-height; only the lineup list scrolls.
 
-Other people can send you lineups as share codes (Discord is fine). Paste them under
-**Admin → Bulk import**, then export and commit.
+## Using it
 
-## Regions and titles
+- **Hover a line** → that lineup's screenshot appears in the panel.
+- **Click a line / fire icon** → pin it.
+- **Drag** → pan, **scroll** → zoom, **Reset** restores the whole map.
+- **Fire icons** with a number mean several lineups land in the same spot (within 5 map units).
+- **Sites** (header) filters the map to one bomb site; it is hidden behind the toggle to keep the
+  map clean.
+- **Delete** and the **Walk / Jump / Crouch** switch in the panel edit the lineup currently shown.
 
-Lineups have no typed name. The title is generated as "start region → end region" from named,
-painted areas on each map. Open **Regions** in the header, pick a map, paint over the map with the
-brush (right-click erases), name it and save. Use Edit in the list to repaint one. Titles update
-everywhere automatically. Regions are stored as rows of grid cells: `{"map":"ascent","name":"A Main","spans":[[row,firstCell,lastCell],...]}`.
-Older rectangle regions (`x,y,w,h`) still load. "Time to land" is an optional `"time": 1.4` field (seconds).
+## Adding a lineup
 
-## Publish from the website (no manual file editing)
+1. Click **+ Add lineup**.
+2. Pick map, site and stance, then click where you stand and where it lands.
+3. Upload **one** screenshot and draw circles/lines over the reference point (up to 6 marks).
+4. **Save lineup**. It goes straight into the browser database and appears on the map.
 
-In the site, open **Admin → Publish to GitHub**, enter `owner/repo`, the branch and a token, and press
-**Commit lineups & regions**. It writes `data/lineups.json`, `data/regions.json` and any screenshots
-(as `img/lineups/*.jpg`) straight to your repository using the GitHub API. GitHub Pages then redeploys.
+Screenshots are re-encoded to PNG (max 1440 px wide, metadata stripped) and stored in the browser.
 
-Create the token at GitHub → Settings → Developer settings → Fine-grained personal access tokens:
-- Repository access: **only** this repository
-- Permissions: **Contents: Read and write** (nothing else)
-- Expiration: short (30 to 90 days)
+## Saving into the site
 
-Rules for keeping it safe:
-- Never paste the token into `index.html` or commit it. Anything in the site files is public.
-- The token is kept in your browser (session only unless you tick "Remember"). Use a device you control.
-- `index.html` ships with a Content-Security-Policy that only lets the page talk to itself and
-  `api.github.com`. Keep it if you edit the file.
-- This is for **you**, the owner. Do not build a flow where visitors' browsers use your token.
+The browser database is the working copy; the website is a static folder. Two ways to sync:
 
-## Letting visitors submit
+- **Save to site** (Chrome/Edge): pick the repository folder once. It writes
+  `data/lineups.json` and `img/lineups/<id>.png`, then you commit and push:
+  ```
+  git add -A && git commit -m "lineups" && git push
+  ```
+  The folder is remembered; the browser asks for write permission once per session.
+- **Download bundle** (download icon, or the main button in Firefox/Safari): a zip with the same
+  files. Unzip it into the repository root and commit.
 
-GitHub Pages cannot receive submissions, and visitors must never get your token. Options:
-- Visitors copy a **share code** and send it to you (Discord is fine); you import it under Admin → Bulk import, then publish.
-- A tiny serverless function (Cloudflare Workers, Netlify Functions) that holds the token as a secret,
-  validates the submission with the same rules as `sanitize()`, and opens a pull request or issue for you to review.
+On load, lineups from `data/lineups.json` are merged with the browser copy by id, so new entries
+from another machine appear as soon as you pull. Deletions are remembered locally until you save.
 
-## Change graphics
+## Data format
 
-- Colors: the `:root` block at the top of the `<style>`.
-- Fire icon, jump icon, grid size, molly radius, limits, map backgrounds: the `CONFIG` object in the script.
-- Add or edit a map: the `M('id','Name',multiplier,[[site,x,y],...])` lines under `CONFIG`.
+`data/lineups.json` is an array of:
 
-## User submissions need a backend
+```json
+{
+  "id": "l2f3a91c4",
+  "map": "ascent",
+  "site": "A",
+  "from": [38.2, 62.7],
+  "to": [30.1, 14.4],
+  "stance": "jump",
+  "created": 1730000000000,
+  "image": { "src": "img/lineups/l2f3a91c4.png", "ar": 0.5625 },
+  "marks": [
+    { "k": "circle", "x": 0.5, "y": 0.5, "r": 0.2 },
+    { "k": "line", "x1": 0.1, "y1": 0.2, "x2": 0.9, "y2": 0.8 }
+  ]
+}
+```
 
-GitHub Pages only serves files, so it cannot store what visitors submit. Options:
+- `from` / `to` are 0–100 map units (percent of the minimap).
+- `stance` is `walk`, `jump` or `crouch`.
+- `ar` is image height ÷ width.
+- Marks are normalized to the image: `x`/`y` are 0–1, a circle's `r` is relative to the image
+  width, a line is `x1,y1 → x2,y2`. Only `circle` and `line` exist.
+- Map art lives in `img/maps/<map>.png` (real PNG, 1000×1000, transparent background).
 
-- **No backend (simplest):** visitors copy a share code and send it to you; you review and import it.
-- **Free backend:** Supabase or Firebase (free tiers). Create a `submissions` table, allow anonymous
-  insert only (no read, no update, no delete), and review rows yourself before copying them into
-  `data/lineups.json`. Keep the review step: never publish submissions automatically.
+## Notes
 
-Whatever you use, validate on the server as well. The client checks in `sanitize()` are for
-convenience, not a security boundary. Server rules to apply:
+- Everything is local: no accounts, no tracking, no server, no external requests.
+- The only storage is IndexedDB (lineups, images, the remembered folder) and two small
+  `localStorage` keys (last map, hint dismissed).
+- Adding the same spot for both teams? The site field (`A`, `B`, `C`) keeps them apart.
 
-- Accept only JSON with the same fields and limits as `sanitize()` (known map and site, numeric
-  coordinates in range, short plain-text titles, at most 6 markers).
-- Images: accept only JPEG/PNG/WebP, cap the size, and re-encode on the server before storing.
-  Never store or serve SVG or HTML uploads. Serve images from a separate storage domain with
-  `Content-Type` set and `X-Content-Type-Options: nosniff`.
-- Rate limit per IP/user, and require an account (or captcha) to submit.
-- Never insert submitted text into the page with `innerHTML`; this app always escapes it.
+## Credits
+
+Map art from the original project. Rebuilt UI.
