@@ -48,6 +48,15 @@ button{cursor:pointer}
 .count{color:var(--mut);font-size:12.5px;white-space:nowrap}
 .icobtn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--mut);flex:none}
 .icobtn:hover{color:var(--ink);border-color:#3a4d60}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);display:flex;flex-direction:column;gap:2px;min-width:200px;padding:6px;background:var(--surf2);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:40}
+.menu .mi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:7px;padding:7px 9px;font-weight:600;color:var(--ink);font-size:13px;white-space:nowrap}
+.menu .mi:hover{background:var(--surf)}
+.menu .mi.on{background:var(--acc);color:#fff}
+.menu .mi .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:none;margin-left:auto;flex:none}
+.menu .mi.dirty .dot{display:inline-block}
+.menu .mi[disabled]{opacity:.5;cursor:not-allowed}
+.menu .sep{height:1px;background:var(--line);margin:4px 2px}
 
 /* ===== layout ===== */
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,38vw,940px);gap:10px;padding:10px}
@@ -74,13 +83,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .labelbar input{background:var(--surf2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;width:150px;font-size:13px}
 .labelbar .lbhint{font-size:11.5px;color:var(--mut)}
 .lab{pointer-events:none}
-.lab rect{fill:rgba(8,12,16,.72);stroke:rgba(255,255,255,.22);stroke-width:.12}
-.lab text{font-size:2.4px;font-weight:700;fill:#e9f0f7;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}
-.lab.edit{pointer-events:auto;cursor:pointer}
-.lab.edit rect{stroke:rgba(255,255,255,.5)}
-.lab.sel rect{stroke:var(--acc);stroke-width:.34}
-.lab.sel text{fill:#fff}
-.ln.hot .vis{stroke-width:1;opacity:.95}
+.labtext{font-size:2.4px;font-weight:700;fill:#fff;opacity:.5;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em;pointer-events:none}
+.lab .lbhit{fill:transparent;pointer-events:none}
+.lab.edit .lbhit{pointer-events:auto;cursor:pointer}
+.lab.edit:hover .labtext{opacity:.95}
+.lab.sel .labtext{fill:var(--acc);opacity:1}
+.labels.faint .labtext{opacity:.05}
+.ln.hot .vis{stroke-width:.25;opacity:.95}
 .ln.dim{opacity:.2}
 .src.dim{opacity:.2}
 .fire.sel .fl{stroke:#fff;stroke-width:2.2}
@@ -118,20 +127,21 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .item small{display:block;font-size:11px;color:var(--mut)}
 
 /* ===== svg map ===== */
-.ln .vis{stroke:var(--walk);stroke-width:.6;stroke-linecap:round;opacity:.5;fill:none}
+.ln .vis{stroke:var(--walk);stroke-width:.15;stroke-linecap:round;opacity:.55;fill:none}
 .ln.jump .vis{stroke:var(--jump)}
 .ln.crouch .vis{stroke:var(--crouch)}
 .ln .hit{stroke:transparent;stroke-width:2.8;fill:none;pointer-events:stroke;cursor:pointer}
-.ln.on .vis{stroke-width:1.15;opacity:1}
-.ln .halo{stroke:#fff;stroke-width:2;opacity:0;fill:none;pointer-events:none}
+.ln.on .vis{stroke-width:.34;opacity:1}
+.ln .halo{stroke:#fff;stroke-width:.7;opacity:0;fill:none;pointer-events:none}
 .ln.on .halo{opacity:.55}
 .spot{pointer-events:none}
-.spot .dot{stroke:#04070a;stroke-width:.45}
+.spot .dot{stroke:#04070a;stroke-width:.05}
 .spot.molly .dot{fill:var(--molly)}
 .spot.plant .dot{fill:var(--plant)}
-.spot.sel .dot,.spot:hover .dot{stroke:#fff;stroke-width:.9}
+.spot.sel .dot,.spot:hover .dot{stroke:#fff;stroke-width:.12}
 .spot .hit{fill:transparent;pointer-events:auto;cursor:pointer}
-.spot text{font-size:2.3px;font-weight:800;fill:#fff;stroke:#04070a;stroke-width:.5;paint-order:stroke;text-anchor:middle;pointer-events:none}
+.spot text{font-size:1.9px;font-weight:800;fill:#fff;stroke:#04070a;stroke-width:.5;paint-order:stroke;text-anchor:middle;pointer-events:none;opacity:0;transition:opacity .12s}
+.spot:hover text,.spot.sel text{opacity:1}
 .grid line{stroke:#fff;stroke-opacity:.08;stroke-width:.16}
 .fline{stroke:#ffd23f;stroke-width:.55;stroke-dasharray:1.4 1.2}
 .fmolly{fill:var(--molly);stroke:#04070a;stroke-width:.5}
@@ -202,20 +212,28 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 <body>
 <header class="top">
   <div class="brand"><span id="brandIc"></span><b>Brimstone</b><span class="mut">Lineups</span></div>
-  <button id="lblBtn" class="btn ghost" aria-pressed="false" title="Add text labels to the map">
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 2.5h4.6l6.4 6.4-4.6 4.6-6.4-6.4V2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.2" cy="5.2" r="1.1" fill="currentColor"/></svg>
-    <span>Labels</span>
-  </button>
   <div class="sp"></div>
   <span id="count" class="count"></span>
-  <button id="saveBtn" class="btn" title="Write data/lineups.json, data/labels.json and img/lineups/*.png into your site folder">
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M2.5 12.5v1h11v-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span id="saveLbl">Save to site</span><span class="dot"></span>
-  </button>
-  <button id="saveDl" class="icobtn" title="Download a zip of the site data" aria-label="Download site bundle">
-    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2v9m0 0 3-3m-3 3L5 8M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
-  <button id="addBtn" class="btn primary">+ Add lineup</button>
+  <button id="addBtn" class="btn primary owner-only" hidden>+ Add lineup</button>
+  <div class="menu-wrap owner-only" id="menuWrap" hidden>
+    <button id="menuBtn" class="btn ghost" aria-haspopup="true" aria-expanded="false" title="Owner tools">⋯</button>
+    <div id="menuPop" class="menu" hidden>
+      <button id="lblBtn" class="mi" type="button" aria-pressed="false" title="Add text labels to the map">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 2.5h4.6l6.4 6.4-4.6 4.6-6.4-6.4V2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.2" cy="5.2" r="1.1" fill="currentColor"/></svg>
+        <span>Labels</span>
+      </button>
+      <button id="saveBtn" class="mi" type="button" title="Write data/lineups.json and img/lineups/*.png into your site folder">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3.5h5l1.4 2H14v7.5H2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span id="saveLbl">Save to site</span><span class="dot"></span>
+      </button>
+      <button id="saveDl" class="mi" type="button" title="Download a zip of the site data">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M2.5 12.5v1h11v-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Download bundle</span>
+      </button>
+      <div class="sep"></div>
+      <button id="ownerOff" class="mi" type="button"><span>Exit owner mode</span></button>
+    </div>
+  </div>
 </header>
 <nav class="maps" id="mapStrip" aria-label="Maps"></nav>
 
@@ -237,6 +255,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
         <button class="btn sm" id="labelDone">Done</button>
       </div>
       <div class="tools">
+        <button id="rotL" aria-label="Rotate map left" title="Rotate 90° left">↺</button>
+        <button id="rotR" aria-label="Rotate map right" title="Rotate 90° right">↻</button>
         <button id="zo" aria-label="Zoom out">−</button>
         <button id="zi" aria-label="Zoom in">+</button>
         <button id="rz">Reset</button>
@@ -452,9 +472,10 @@ function sanitize(x, strict) {
 /* =====================================================================
    4. STATE + STORAGE (IndexedDB; browser is the working database)
    ===================================================================== */
-const S = { map: 'ascent', hover: null, sel: null, preview: null, filter: null, labelMode: false, selLabel: null };
+const S = { map: 'ascent', rot: 0, hover: null, sel: null, preview: null, filter: null, labelMode: false, selLabel: null };
 let LINEUPS = [], VIS = [], LABELS = [], dirty = false, memoryOnly = false;
 let plantCache = [], mollyCache = [];
+let OWNER = false;
 const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
 
@@ -535,9 +556,6 @@ function addLabel(l) {
 function labelsFor(map) {
   return LABELS.filter(l => l.map === map);
 }
-function exportLabels() {
-  return LABELS.slice().sort((a, b) => a.map.localeCompare(b.map) || a.text.localeCompare(b.text));
-}
 function imgUrl(l) {
   if (l.blob) {
     let u = urlCache.get(l.id);
@@ -610,10 +628,11 @@ function lineHtml(l) {
     '</g>';
 }
 function spotHtml(c, kind, i) {
-  const n = c.n > 1 ? '<text x="2.3" y="-1.7">' + c.n + '</text>' : '';
+  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ' 0.9 -0.7)"' : '';
+  const n = c.n > 1 ? '<text class="cnt" x="0.9" y="-0.7"' + anti + '>' + c.n + '</text>' : '';
   const shape = kind === 'plant'
-    ? '<path class="dot" d="M0 -1.9 L1.9 0 L0 1.9 L-1.9 0 Z"/>'
-    : '<circle class="dot" r="1.55"/>';
+    ? '<path class="dot" d="M0 -0.19 L0.19 0 L0 0.19 L-0.19 0 Z"/>'
+    : '<circle class="dot" r="0.155"/>';
   const title = (kind === 'plant' ? 'Plant spot' : 'Molly spot') + ' · ' + c.n + ' lineup' + (c.n === 1 ? '' : 's');
   return '<g class="spot ' + kind + '" data-kind="' + kind + '" data-ci="' + i + '" transform="translate(' + c.x + ' ' + c.y + ')">' +
     '<title>' + esc(title) + '</title>' + shape + n + '<circle class="hit" r="3.2"/></g>';
@@ -621,10 +640,15 @@ function spotHtml(c, kind, i) {
 function labelHtml(l) {
   const w = Math.max(7, l.text.length * 1.4 + 3);
   const cls = 'lab' + (S.labelMode ? ' edit' : '') + (S.selLabel === l.id ? ' sel' : '');
+  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ')"' : '';
   return '<g class="' + cls + '" data-lb="' + esc(l.id) + '" transform="translate(' + l.x + ' ' + l.y + ')">' +
-    '<rect x="' + (-w / 2).toFixed(1) + '" y="-2.1" width="' + w.toFixed(1) + '" height="4.2" rx="1.2"/>' +
-    '<text y="0">' + esc(l.text) + '</text>' +
+    '<rect class="lbhit" x="' + (-w / 2).toFixed(1) + '" y="-2" width="' + w.toFixed(1) + '" height="4"' + anti + '/>' +
+    '<text class="labtext" y="0"' + anti + '>' + esc(l.text) + '</text>' +
     '</g>';
+}
+function labelText(l) {
+  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ' ' + l.x + ' ' + l.y + ')"' : '';
+  return '<text class="labtext" x="' + l.x + '" y="' + l.y + '"' + anti + '>' + esc(l.text) + '</text>';
 }
 function clusters(list, field, radius) {
   const out = [];
@@ -655,6 +679,18 @@ function applyVB() {
   $('#rz').style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
 }
 function resetVB() { VB.x = 0; VB.y = 0; VB.w = 100; applyVB(); }
+function invRot(p) {
+  if (!S.rot) return p;
+  const a = (-S.rot) * Math.PI / 180;
+  const dx = p[0] - 50, dy = p[1] - 50;
+  return [50 + dx * Math.cos(a) - dy * Math.sin(a), 50 + dx * Math.sin(a) + dy * Math.cos(a)];
+}
+function setRot(delta) {
+  S.rot = ((S.rot + delta) % 360 + 360) % 360;
+  try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ }
+  drawMap();
+  if (location.hash === '#add') drawForm();
+}
 
 function bindHover() {
   $$('#map .ln').forEach(g => {
@@ -668,12 +704,16 @@ function bindHover() {
   });
 }
 function drawMap() {
-  let h = base(S.map);
+  let h = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">';
+  h += base(S.map);
   h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
   h += '<g class="mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
   h += '<g class="plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
-  const labs = labelsFor(S.map);
-  if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
+  if (OWNER) {
+    const labs = labelsFor(S.map);
+    if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
+  }
+  h += '</g>';
   $('#map').innerHTML = h;
   applyVB();
   bindHover();
@@ -775,6 +815,7 @@ function markRowActive(id) {
 function paint() {
   const act = S.hover || S.sel;
   $$('#map .ln').forEach(g => g.classList.toggle('on', g.dataset.l === act));
+  $$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover));
   markRowActive(S.preview);
 }
 function spotCluster(kind, ci) {
@@ -898,6 +939,7 @@ function setMap(id) {
 }
 function route() {
   const add = location.hash === '#add';
+  if (add && !OWNER) { location.hash = ''; return; }
   $('#addview').hidden = !add;
   $('#app').hidden = add;
   $('#mapStrip').hidden = add;
@@ -910,12 +952,14 @@ function route() {
   }
 }
 function openAdd() {
+  if (!OWNER) return;
   if (!F.from && !F.to && !F.file && !F.marks.length) F.map = S.map;
   location.hash = 'add';
 }
 
-/* map labels: type a text, then click the map */
+/* map labels: type a text, then click the map (owner only, local to this browser) */
 function toggleLabels(force) {
+  if (!OWNER) return;
   S.labelMode = force === undefined ? !S.labelMode : !!force;
   if (!S.labelMode) S.selLabel = null;
   S.hover = null;
@@ -940,8 +984,6 @@ async function placeLabel(x, y) {
   try { await dbPutLabel(rec); } catch (e) { /* memory */ }
   addLabel(rec);
   $('#labelText').value = '';
-  setDirty(true);
-  try { await metaSet('dirty', true); } catch (e) { /* ignore */ }
   drawMap();
   updateLabelBar();
   toast('Label added.');
@@ -952,14 +994,7 @@ async function removeLabel(id) {
   try { await dbDelLabel(id); } catch (e) { /* ignore */ }
   LABELS = LABELS.filter(x => x.id !== id);
   labelsById.delete(id);
-  try {
-    const removed = new Set((await metaGet('removedLabels')) || []);
-    removed.add(id);
-    await metaSet('removedLabels', Array.from(removed));
-    await metaSet('dirty', true);
-  } catch (e) { /* ignore */ }
   S.selLabel = null;
-  setDirty(true);
   drawMap();
   updateLabelBar();
   toast('Label removed.');
@@ -976,18 +1011,25 @@ function renderFStance() {
   ).join('');
 }
 function drawForm() {
-  let h = base(F.map) + gridSvg();
+  let h = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">';
+  h += base(F.map) + gridSvg();
+  const anti = (x, y) => S.rot ? ' transform="rotate(' + (-S.rot) + ' ' + x + ' ' + y + ')"' : '';
   if (F.from && F.to) {
     h += '<line class="fline" x1="' + F.from[0] + '" y1="' + F.from[1] + '" x2="' + F.to[0] + '" y2="' + F.to[1] + '"/>';
   }
   if (F.from) {
-    h += '<circle class="fmolly" cx="' + F.from[0] + '" cy="' + F.from[1] + '" r="1.5"/>' +
-      '<text class="flbl" x="' + F.from[0] + '" y="' + Math.min(99, F.from[1] + 4.5) + '">stand</text>';
+    const lx = F.from[0], ly = Math.min(99, F.from[1] + 4.5);
+    h += '<circle class="fmolly" cx="' + F.from[0] + '" cy="' + F.from[1] + '" r="0.155"/>' +
+      '<text class="flbl" x="' + lx + '" y="' + ly + '"' + anti(lx, ly) + '>stand</text>';
   }
   if (F.to) {
-    h += '<circle class="fplant" cx="' + F.to[0] + '" cy="' + F.to[1] + '" r="1.8"/>' +
-      '<text class="flbl" x="' + F.to[0] + '" y="' + Math.min(99, F.to[1] + 6) + '">land</text>';
+    const lx = F.to[0], ly = Math.min(99, F.to[1] + 6);
+    h += '<circle class="fplant" cx="' + F.to[0] + '" cy="' + F.to[1] + '" r="0.19"/>' +
+      '<text class="flbl" x="' + lx + '" y="' + ly + '"' + anti(lx, ly) + '>land</text>';
   }
+  const labs = labelsFor(F.map);
+  if (labs.length) h += '<g class="labels faint">' + labs.map(labelText).join('') + '</g>';
+  h += '</g>';
   $('#fSvg').innerHTML = h;
   $('#fHint').textContent = !F.from ? 'Click where you stand.' : !F.to ? 'Now click where it should land.' : 'Click again to move the stand point.';
 }
@@ -1232,14 +1274,10 @@ async function saveToSite() {
     }
     const json = JSON.stringify(exportEntries(), null, 1) + '\n';
     await writeFile(dataDir, 'lineups.json', new Blob([json], { type: 'application/json' }));
-    const ljson = JSON.stringify(exportLabels(), null, 1) + '\n';
-    await writeFile(dataDir, 'labels.json', new Blob([ljson], { type: 'application/json' }));
     await metaSet('dirty', false);
     await metaSet('removed', []);
-    await metaSet('removedLabels', []);
     setDirty(false);
-    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') + ', ' +
-      LABELS.length + ' label' + (LABELS.length === 1 ? '' : 's') +
+    toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') +
       (imgs ? ' and ' + imgs + ' image' + (imgs === 1 ? '' : 's') : '') + '. Commit and push to publish.');
   } catch (e) {
     if (e && e.name === 'AbortError') toast('Save cancelled.');
@@ -1327,7 +1365,6 @@ async function downloadBundle() {
       if (blob) { files.push({ name: path, blob }); seen.add(path); }
     }
     files.push({ name: 'data/lineups.json', blob: new Blob([JSON.stringify(exportEntries(), null, 1) + '\n'], { type: 'application/json' }) });
-    files.push({ name: 'data/labels.json', blob: new Blob([JSON.stringify(exportLabels(), null, 1) + '\n'], { type: 'application/json' }) });
     const zip = await makeZip(files);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(zip);
@@ -1395,6 +1432,8 @@ function restoreMap() {
   try {
     const m = localStorage.getItem('bs_map');
     if (m && MAPS[m]) S.map = m;
+    const r = +localStorage.getItem('bs_rot');
+    if ([0, 90, 180, 270].includes(r)) S.rot = r;
     if (localStorage.getItem('bs_hint') === 'off') $('#hint').classList.add('off');
   } catch (e) { /* ignore */ }
 }
@@ -1402,20 +1441,57 @@ function hideHint() {
   $('#hint').classList.add('off');
   try { localStorage.setItem('bs_hint', 'off'); } catch (e) { /* ignore */ }
 }
+function ownerFromUrl() {
+  try {
+    if (/(\?|&)owner(?:=1)?(?:&|$)/.test(location.search)) { localStorage.setItem('bs_owner', '1'); return true; }
+    if (/(\?|&)viewer(?:=1)?(?:&|$)/.test(location.search)) { localStorage.removeItem('bs_owner'); return false; }
+    return localStorage.getItem('bs_owner') === '1';
+  } catch (e) { return false; }
+}
+function cleanOwnerParams() {
+  try {
+    const u = new URL(location.href);
+    if (!u.searchParams.has('owner') && !u.searchParams.has('viewer')) return;
+    u.searchParams.delete('owner');
+    u.searchParams.delete('viewer');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) { /* ignore */ }
+}
+function closeMenu() {
+  $('#menuPop').hidden = true;
+  $('#menuBtn').setAttribute('aria-expanded', 'false');
+}
+function applyOwnerUI() {
+  $$('.owner-only').forEach(el => { el.hidden = !OWNER; });
+  if (!OWNER) closeMenu();
+}
+function setOwner(v, silent) {
+  OWNER = !!v;
+  try { localStorage.setItem('bs_owner', OWNER ? '1' : '0'); } catch (e) { /* ignore */ }
+  document.body.classList.toggle('owner', OWNER);
+  if (!OWNER) {
+    S.labelMode = false;
+    S.selLabel = null;
+    S.filter = null;
+    S.sel = null;
+    if (location.hash === '#add') location.hash = '';
+  }
+  applyOwnerUI();
+  drawMap();
+  drawHeader();
+  updateLabelBar();
+  if (location.hash === '#add') drawForm();
+  if (!silent) toast(OWNER ? 'Owner mode on' : 'Read-only view');
+}
 
 async function load() {
-  /* published data first: it must load even when browser storage is unavailable */
-  let file = [], fileLabels = [];
+  /* published lineups first: they must load even when browser storage is unavailable */
+  let file = [];
   try {
     const res = await fetch('data/lineups.json', { cache: 'no-cache' });
     if (res.ok) file = await res.json();
   } catch (e) { /* offline / served from file:// */ }
-  try {
-    const res = await fetch('data/labels.json', { cache: 'no-cache' });
-    if (res.ok) fileLabels = await res.json();
-  } catch (e) { /* no labels file yet */ }
   const list = Array.isArray(file) ? file : (file && Array.isArray(file.lineups) ? file.lineups : []);
-  const llist = Array.isArray(fileLabels) ? fileLabels : (fileLabels && Array.isArray(fileLabels.labels) ? fileLabels.labels : []);
 
   try {
     const rows = await dbAll();
@@ -1434,16 +1510,9 @@ async function load() {
       try { await dbPut(c); } catch (e) { /* ignore */ }
     }
     const labelRows = await dbAllLabels();
-    const removedLabels = new Set((await metaGet('removedLabels')) || []);
     for (const r of labelRows) {
       const l = sanitizeLabel(r, true);
       if (l) addLabel(l);
-    }
-    for (const x of llist) {
-      const l = sanitizeLabel(x, true);
-      if (!l || labelsById.has(l.id) || removedLabels.has(l.id)) continue;
-      addLabel(l);
-      try { await dbPutLabel(l); } catch (e) { /* ignore */ }
     }
   } catch (e) {
     memoryOnly = true;
@@ -1451,10 +1520,6 @@ async function load() {
     for (const x of list) {
       const c = sanitize(x, true);
       if (c && !byId.has(c.id)) addRecord(c);
-    }
-    for (const x of llist) {
-      const l = sanitizeLabel(x, true);
-      if (l && !labelsById.has(l.id)) addLabel(l);
     }
   }
   sortLineups();
@@ -1478,6 +1543,24 @@ function bindUI() {
   $$('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = ''; }));
   $('#saveBtn').addEventListener('click', saveToSite);
   $('#saveDl').addEventListener('click', downloadBundle);
+
+  $('#menuBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const open = $('#menuPop').hidden;
+    $('#menuPop').hidden = !open;
+    $('#menuBtn').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.menu-wrap')) closeMenu();
+  });
+  $('#menuPop').addEventListener('click', e => {
+    if (!e.target.closest('.mi')) return;
+    setTimeout(closeMenu, 0);
+  });
+  $('#ownerOff').addEventListener('click', () => setOwner(false));
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); setOwner(!OWNER); }
+  });
 
   /* map pan / zoom / click */
   const svg = $('#map');
@@ -1522,7 +1605,7 @@ function bindUI() {
         S.selLabel = lb.dataset.lb;
         applyLabelSel();
       } else {
-        const p = mapPoint(svg, e);
+        const p = invRot(mapPoint(svg, e));
         placeLabel(p[0], p[1]);
       }
       return;
@@ -1552,6 +1635,8 @@ function bindUI() {
     applyVB();
   });
   $('#rz').addEventListener('click', resetVB);
+  $('#rotL').addEventListener('click', () => setRot(-90));
+  $('#rotR').addEventListener('click', () => setRot(90));
 
   /* panel: lightbox, stance, delete */
   $('#shotImg').addEventListener('click', () => {
@@ -1609,7 +1694,7 @@ function bindUI() {
     renderFStance();
   });
   $('#fMapBox').addEventListener('click', e => {
-    const p = mapPoint($('#fSvg'), e);
+    const p = invRot(mapPoint($('#fSvg'), e));
     const q = [r1(clamp(p[0], 0, 100)), r1(clamp(p[1], 0, 100))];
     if (F.from && !F.to) F.to = q;
     else { F.from = q; F.to = null; }
@@ -1645,6 +1730,7 @@ function bindUI() {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (!$('#lb').hidden) { $('#lb').hidden = true; return; }
+    if (!$('#menuPop').hidden) { closeMenu(); return; }
     if (S.labelMode) { toggleLabels(false); return; }
     if (S.filter) { clearFilter(); return; }
     if (location.hash === '#add') { location.hash = ''; }
@@ -1654,8 +1740,12 @@ function bindUI() {
 (async function boot() {
   buildMaps();
   restoreMap();
+  OWNER = ownerFromUrl();
+  cleanOwnerParams();
+  document.body.classList.toggle('owner', OWNER);
   F.map = S.map;
   bindUI();
+  applyOwnerUI();
   renderFStance();
   drawForm();
   renderFShot();
@@ -1670,7 +1760,7 @@ function bindUI() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (!('showDirectoryPicker' in window)) {
     $('#saveLbl').textContent = 'Download bundle';
-    $('#saveBtn').title = 'Download a zip with data/lineups.json, data/labels.json and the images';
+    $('#saveBtn').title = 'Download a zip with data/lineups.json and the images';
     $('#saveDl').hidden = true;
   }
 })();
