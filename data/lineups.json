@@ -290,6 +290,93 @@
   ]
  },
  {
+  "id": "lmx8s1gnyxpmq",
+  "map": "split",
+  "from": [
+   65.6,
+   12.8
+  ],
+  "to": [
+   30.3,
+   11.9
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796376254110,
+  "desc": "Stand behind the plant box.",
+  "image": {
+   "src": "img/lineups/lmx8s1gnyxpmq.png",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4896,
+    "y1": 0.3465,
+    "x2": 0.4999,
+    "y2": 0.4973
+   }
+  ]
+ },
+ {
+  "id": "lmx8tubeo3205",
+  "map": "split",
+  "from": [
+   29.7,
+   40.8
+  ],
+  "to": [
+   33.7,
+   9.1
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796379279936,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmx8tubeo3205.png",
+   "ar": 0.5617
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5607,
+    "y1": 0.4144,
+    "x2": 0.5011,
+    "y2": 0.5001
+   }
+  ]
+ },
+ {
+  "id": "lmx8u2ajdp3vv",
+  "map": "split",
+  "from": [
+   76.6,
+   83.5
+  ],
+  "to": [
+   31.2,
+   76.8
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796379652057,
+  "desc": "Stand on top of the cone.",
+  "image": {
+   "src": "img/lineups/lmx8u2ajdp3vv.png",
+   "ar": 0.5617
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5447,
+    "y1": 0.5001,
+    "x2": 0.4999,
+    "y2": 0.5001
+   }
+  ]
+ },
+ {
   "id": "lmx82u5hb4gma",
   "map": "sunset",
   "from": [

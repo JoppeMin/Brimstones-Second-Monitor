@@ -1,5 +1,341 @@
 [
  {
+  "id": "gmx8uf7p2234m",
+  "map": "abyss",
+  "text": "A Site",
+  "x": 42.2,
+  "y": 10,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u4k67kisg",
+  "map": "abyss",
+  "text": "Attacker Spawn",
+  "x": 92.5,
+  "y": 42.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ufh8cs5ml",
+  "map": "abyss",
+  "text": "B Site",
+  "x": 37.6,
+  "y": 91.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u4qgdyet3",
+  "map": "abyss",
+  "text": "Defender Spawn",
+  "x": 8,
+  "y": 45.3,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujbxqtygr",
+  "map": "ascent",
+  "text": "A Site",
+  "x": 31.4,
+  "y": 15.2,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u5b7zcog6",
+  "map": "ascent",
+  "text": "Attacker Spawn",
+  "x": 89.4,
+  "y": 56.8,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujfr28opp",
+  "map": "ascent",
+  "text": "B Site",
+  "x": 26.7,
+  "y": 79,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u5gm76dsd",
+  "map": "ascent",
+  "text": "Defender Spawn",
+  "x": 7.2,
+  "y": 44.3,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujk5yvn2k",
+  "map": "bind",
+  "text": "A Site",
+  "x": 72.3,
+  "y": 33,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u5q0pln9x",
+  "map": "bind",
+  "text": "Attacker Spawn",
+  "x": 60,
+  "y": 91.2,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujnp6t65l",
+  "map": "bind",
+  "text": "B Site",
+  "x": 29.2,
+  "y": 27.8,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u5y88tj9u",
+  "map": "bind",
+  "text": "Defender Spawn",
+  "x": 51.9,
+  "y": 8.3,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujrz9d1nz",
+  "map": "breeze",
+  "text": "A Site",
+  "x": 88.7,
+  "y": 46,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u6ax0hlxj",
+  "map": "breeze",
+  "text": "Attacker Spawn",
+  "x": 45,
+  "y": 90,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ujvxxhpe9",
+  "map": "breeze",
+  "text": "B Site",
+  "x": 13.8,
+  "y": 28.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u6gdtaufc",
+  "map": "breeze",
+  "text": "Defender Spawn",
+  "x": 57.5,
+  "y": 6.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uerxnj8uq",
+  "map": "corrode",
+  "text": "A Site",
+  "x": 40.2,
+  "y": 19.5,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u6wt92znu",
+  "map": "corrode",
+  "text": "Attacker Spawn",
+  "x": 94,
+  "y": 50.1,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uegt9w2x4",
+  "map": "corrode",
+  "text": "B Site",
+  "x": 39.9,
+  "y": 76.5,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u72n47sxu",
+  "map": "corrode",
+  "text": "Defender Spawn",
+  "x": 10.3,
+  "y": 49.8,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uk3e1z3gu",
+  "map": "fracture",
+  "text": "A Site",
+  "x": 87.4,
+  "y": 50.9,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u7l27gilf",
+  "map": "fracture",
+  "text": "Attacker Spawn",
+  "x": 49.7,
+  "y": 86.9,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uk77jywep",
+  "map": "fracture",
+  "text": "B Site",
+  "x": 10.4,
+  "y": 51.5,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u7rnuzkex",
+  "map": "fracture",
+  "text": "Defender Spawn",
+  "x": 50.3,
+  "y": 43.1,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uhww4qimq",
+  "map": "haven",
+  "text": "A Site",
+  "x": 37.9,
+  "y": 14.1,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u8100h0yz",
+  "map": "haven",
+  "text": "Attacker Spawn",
+  "x": 91,
+  "y": 53.9,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ui06jqo8p",
+  "map": "haven",
+  "text": "B Site",
+  "x": 39.6,
+  "y": 50.2,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ui4yn91jc",
+  "map": "haven",
+  "text": "C Site",
+  "x": 36,
+  "y": 84.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u86ifm1q1",
+  "map": "haven",
+  "text": "Defender Spawn",
+  "x": 11.5,
+  "y": 40.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ukdlfbvj7",
+  "map": "icebox",
+  "text": "A Site",
+  "x": 72.3,
+  "y": 81.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u8hsl6bw8",
+  "map": "icebox",
+  "text": "Attacker Spawn",
+  "x": 18.6,
+  "y": 59,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ukhcj5oi7",
+  "map": "icebox",
+  "text": "B Site",
+  "x": 61.3,
+  "y": 22.1,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u8ngtb5xh",
+  "map": "icebox",
+  "text": "Defender Spawn",
+  "x": 91.7,
+  "y": 55.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uha5y1hxc",
+  "map": "lotus",
+  "text": "A Site",
+  "x": 88.4,
+  "y": 31.4,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u8x4sqkfo",
+  "map": "lotus",
+  "text": "Attacker Spawn",
+  "x": 52.1,
+  "y": 83.1,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uhf275ti3",
+  "map": "lotus",
+  "text": "B Site",
+  "x": 47,
+  "y": 42.8,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uhjhc7uk9",
+  "map": "lotus",
+  "text": "C Site",
+  "x": 11.3,
+  "y": 46.2,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u935d4jbb",
+  "map": "lotus",
+  "text": "Defender Spawn",
+  "x": 60.1,
+  "y": 17.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uizbdmyp6",
+  "map": "pearl",
+  "text": "A Site",
+  "x": 84.7,
+  "y": 31.3,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u9ftkb21b",
+  "map": "pearl",
+  "text": "Attacker Spawn",
+  "x": 52.8,
+  "y": 89.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uj3r64pcu",
+  "map": "pearl",
+  "text": "B Site",
+  "x": 18.3,
+  "y": 39.8,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u9mu1eusu",
+  "map": "pearl",
+  "text": "Defender Spawn",
+  "x": 56.9,
+  "y": 11.3,
+  "fromFile": false
+ },
+ {
   "id": "gmx83t06myoq9",
   "map": "split",
   "text": "A Site",
@@ -30,5 +366,37 @@
   "x": 12.1,
   "y": 52.9,
   "fromFile": true
+ },
+ {
+  "id": "gmx8ugm2i9qfu",
+  "map": "sunset",
+  "text": "A Site",
+  "x": 81.7,
+  "y": 37.6,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8u9v5lybaf",
+  "map": "sunset",
+  "text": "Attacker Spawn",
+  "x": 53.8,
+  "y": 91.7,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8uggxxtx3t",
+  "map": "sunset",
+  "text": "B Site",
+  "x": 11.5,
+  "y": 40.5,
+  "fromFile": false
+ },
+ {
+  "id": "gmx8ua0vi8zyb",
+  "map": "sunset",
+  "text": "Defender Spawn",
+  "x": 50.1,
+  "y": 9.4,
+  "fromFile": false
  }
 ]
