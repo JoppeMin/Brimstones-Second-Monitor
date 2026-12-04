@@ -5,7 +5,7 @@
   "text": "A Site",
   "x": 42.2,
   "y": 10,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u4k67kisg",
@@ -13,7 +13,7 @@
   "text": "Attacker Spawn",
   "x": 92.5,
   "y": 42.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ufh8cs5ml",
@@ -21,7 +21,7 @@
   "text": "B Site",
   "x": 37.6,
   "y": 91.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u4qgdyet3",
@@ -29,7 +29,7 @@
   "text": "Defender Spawn",
   "x": 8,
   "y": 45.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujbxqtygr",
@@ -37,7 +37,7 @@
   "text": "A Site",
   "x": 31.4,
   "y": 15.2,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u5b7zcog6",
@@ -45,7 +45,7 @@
   "text": "Attacker Spawn",
   "x": 89.4,
   "y": 56.8,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujfr28opp",
@@ -53,7 +53,7 @@
   "text": "B Site",
   "x": 26.7,
   "y": 79,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u5gm76dsd",
@@ -61,7 +61,7 @@
   "text": "Defender Spawn",
   "x": 7.2,
   "y": 44.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujk5yvn2k",
@@ -69,7 +69,7 @@
   "text": "A Site",
   "x": 72.3,
   "y": 33,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u5q0pln9x",
@@ -77,7 +77,7 @@
   "text": "Attacker Spawn",
   "x": 60,
   "y": 91.2,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujnp6t65l",
@@ -85,7 +85,7 @@
   "text": "B Site",
   "x": 29.2,
   "y": 27.8,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u5y88tj9u",
@@ -93,7 +93,7 @@
   "text": "Defender Spawn",
   "x": 51.9,
   "y": 8.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujrz9d1nz",
@@ -101,7 +101,7 @@
   "text": "A Site",
   "x": 88.7,
   "y": 46,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u6ax0hlxj",
@@ -109,7 +109,7 @@
   "text": "Attacker Spawn",
   "x": 45,
   "y": 90,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ujvxxhpe9",
@@ -117,7 +117,7 @@
   "text": "B Site",
   "x": 13.8,
   "y": 28.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u6gdtaufc",
@@ -125,7 +125,7 @@
   "text": "Defender Spawn",
   "x": 57.5,
   "y": 6.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uerxnj8uq",
@@ -133,7 +133,7 @@
   "text": "A Site",
   "x": 40.2,
   "y": 19.5,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u6wt92znu",
@@ -141,7 +141,7 @@
   "text": "Attacker Spawn",
   "x": 94,
   "y": 50.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uegt9w2x4",
@@ -149,7 +149,7 @@
   "text": "B Site",
   "x": 39.9,
   "y": 76.5,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u72n47sxu",
@@ -157,7 +157,7 @@
   "text": "Defender Spawn",
   "x": 10.3,
   "y": 49.8,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uk3e1z3gu",
@@ -165,7 +165,7 @@
   "text": "A Site",
   "x": 87.4,
   "y": 50.9,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u7l27gilf",
@@ -173,7 +173,7 @@
   "text": "Attacker Spawn",
   "x": 49.7,
   "y": 86.9,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uk77jywep",
@@ -181,7 +181,7 @@
   "text": "B Site",
   "x": 10.4,
   "y": 51.5,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u7rnuzkex",
@@ -189,7 +189,7 @@
   "text": "Defender Spawn",
   "x": 50.3,
   "y": 43.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uhww4qimq",
@@ -197,7 +197,7 @@
   "text": "A Site",
   "x": 37.9,
   "y": 14.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u8100h0yz",
@@ -205,7 +205,7 @@
   "text": "Attacker Spawn",
   "x": 91,
   "y": 53.9,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ui06jqo8p",
@@ -213,7 +213,7 @@
   "text": "B Site",
   "x": 39.6,
   "y": 50.2,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ui4yn91jc",
@@ -221,7 +221,7 @@
   "text": "C Site",
   "x": 36,
   "y": 84.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u86ifm1q1",
@@ -229,7 +229,7 @@
   "text": "Defender Spawn",
   "x": 11.5,
   "y": 40.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ukdlfbvj7",
@@ -237,7 +237,7 @@
   "text": "A Site",
   "x": 72.3,
   "y": 81.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u8hsl6bw8",
@@ -245,7 +245,7 @@
   "text": "Attacker Spawn",
   "x": 18.6,
   "y": 59,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ukhcj5oi7",
@@ -253,7 +253,7 @@
   "text": "B Site",
   "x": 61.3,
   "y": 22.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u8ngtb5xh",
@@ -261,7 +261,7 @@
   "text": "Defender Spawn",
   "x": 91.7,
   "y": 55.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uha5y1hxc",
@@ -269,7 +269,7 @@
   "text": "A Site",
   "x": 88.4,
   "y": 31.4,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u8x4sqkfo",
@@ -277,7 +277,7 @@
   "text": "Attacker Spawn",
   "x": 52.1,
   "y": 83.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uhf275ti3",
@@ -285,7 +285,7 @@
   "text": "B Site",
   "x": 47,
   "y": 42.8,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uhjhc7uk9",
@@ -293,7 +293,7 @@
   "text": "C Site",
   "x": 11.3,
   "y": 46.2,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u935d4jbb",
@@ -301,7 +301,7 @@
   "text": "Defender Spawn",
   "x": 60.1,
   "y": 17.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uizbdmyp6",
@@ -309,7 +309,7 @@
   "text": "A Site",
   "x": 84.7,
   "y": 31.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u9ftkb21b",
@@ -317,7 +317,7 @@
   "text": "Attacker Spawn",
   "x": 52.8,
   "y": 89.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uj3r64pcu",
@@ -325,7 +325,7 @@
   "text": "B Site",
   "x": 18.3,
   "y": 39.8,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u9mu1eusu",
@@ -333,7 +333,7 @@
   "text": "Defender Spawn",
   "x": 56.9,
   "y": 11.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx83t06myoq9",
@@ -368,12 +368,44 @@
   "fromFile": true
  },
  {
+  "id": "gmx9iwykbz0gk",
+  "map": "summit",
+  "text": "A Site",
+  "x": 91.8,
+  "y": 43.2,
+  "fromFile": false
+ },
+ {
+  "id": "gmx9iwu3qd7aj",
+  "map": "summit",
+  "text": "Attacker Spawn",
+  "x": 49.1,
+  "y": 91,
+  "fromFile": false
+ },
+ {
+  "id": "gmx9ix2xiww3l",
+  "map": "summit",
+  "text": "B Site",
+  "x": 12,
+  "y": 30.3,
+  "fromFile": false
+ },
+ {
+  "id": "gmx9iwoag3nh1",
+  "map": "summit",
+  "text": "Defender Spawn",
+  "x": 51.1,
+  "y": 10.1,
+  "fromFile": false
+ },
+ {
   "id": "gmx8ugm2i9qfu",
   "map": "sunset",
   "text": "A Site",
   "x": 81.7,
   "y": 37.6,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8u9v5lybaf",
@@ -381,7 +413,7 @@
   "text": "Attacker Spawn",
   "x": 53.8,
   "y": 91.7,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8uggxxtx3t",
@@ -389,7 +421,7 @@
   "text": "B Site",
   "x": 11.5,
   "y": 40.5,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ua0vi8zyb",
@@ -397,6 +429,6 @@
   "text": "Defender Spawn",
   "x": 50.1,
   "y": 9.4,
-  "fromFile": false
+  "fromFile": true
  }
 ]
