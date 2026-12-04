@@ -55,23 +55,27 @@ static and only someone with write access to the repository can change it. See
 - **Hover a line** → that lineup's screenshot appears in the panel. **All labels fade to 5%** while
   a lineup is hovered so they don't fight the picture.
 - **Click a line** to pin/focus it: the panel keeps that lineup while you hover other lines and
-  spots. Click empty map or press **Esc** to unpin.
+  spots. The focused line is drawn dashed, its landing gets the estimated molly ring, and hovering
+  other regions never dims it or replaces the panel. Click empty map or press **Esc** to unpin.
 - **Hover a red molly spot** → preview every lineup thrown from there; **hover a blue plant spot**
   → preview every lineup landing there. All matching lines highlight and the rest dim. The lineup
   count appears on the spot while you hover it.
 - **Click a spot** to lock the endpoint and **hide every line that doesn't connect to it**. A bar
   at the top of the map shows how many lineups connect and has **Show all**. Click the spot again
   or **Show all** to restore every line. A locked filter stays while you hover other spots; click
-  another spot to switch it.
+  another spot to switch it. If the focused lineup connects to that endpoint it stays pinned;
+  otherwise the panel moves to one of the connected lineups.
 - **Click a lineup** from the filtered set to pin it; the filter stays until you restore all.
 - **↺ / ↻** next to the zoom buttons rotate the map in 90° steps. The map, lines, spots and label
   positions rotate; label text stays upright so it stays readable. Rotation is remembered.
 - **Time badge** in the top-right of the picture when the lineup has a pop time.
-- **Description** above the picture — the one-line callout saved with the lineup.
+- **Description** below the picture, centred — the one-line callout saved with the lineup.
 - **Reference detail** under the picture: a large zoomed crop of the screenshot centred on the first
   arrow's tip, with the arrow itself left out, so you can see the exact pixels to line up.
 - **Drag** → pan, **scroll** → zoom, **Reset** restores the zoom.
 - Labels are white at 50% opacity, no background, and fade to 5% while a lineup is hovered.
+- **Stance** at the bottom: the current stance is bright, the other two sit at 10% opacity so you can
+  see what the lineup is relative to. In owner mode the faint ones are clickable to switch stance.
 
 ## Adding a lineup (owner mode)
 
@@ -113,7 +117,8 @@ local clone and push them to GitHub; Pages serves the result.
    - `data/labels.json`
    - `img/lineups/<id>.png` for new screenshots
 
-   The folder is remembered; the browser may ask for write permission once per session.
+   The picker opens in the last-used folder; select the repo root and click **Select Folder**, then
+   allow edit access.
 4. **Commit and push:**
    ```
    cd C:\Users\joppe\Documents\Repositories\Brimstones-Second-Monitor
@@ -198,10 +203,17 @@ Unzip it into the repo root, then commit and push as above.
   first 12 screenshots on a map are preloaded while the browser is idle.
 - Pinning and endpoint filtering: click a line to keep it in the panel, click a spot to hide
   unrelated lines. The top-centre filter bar's **Show all** restores everything.
+- The focused lineup's landing is ringed with the Incendiary's **4.5 m radius**, scaled per map from
+  Riot's map multipliers: Abyss 3.65, Ascent 3.15, Bind 2.65, Breeze 3.15, Corrode 3.15,
+  Fracture 3.5, Haven 3.35, Icebox 3.25, Lotus 3.25, Pearl 3.5, Split 3.5, Summit 3.35,
+  Sunset 3.5 map units.
+  Tune the third argument of `M(...)` in `index.html` if you want a different estimate.
+- The map stage is an explicit `minmax(0,1fr)` grid row, so labels don't shift when the panel's
+  description or reference detail changes height.
 - The right panel is width-first (46vw) and has no lineup list: use the map lines and spots to
   browse, and the panel keeps the screenshot, description and reference detail as large as possible.
-- Storage: IndexedDB (lineups, labels, images, the remembered folder) and a few small
-  `localStorage` keys (`bs_map`, `bs_rot`, `bs_owner`, `bs_hint`).
+- Storage: IndexedDB (lineups, labels, images) and a few small `localStorage` keys (`bs_map`,
+  `bs_rot`, `bs_owner`, `bs_hint`).
 - Lineups snap into one spot only when the two spot icons would touch: 0.62 map units for molly
   spots, 0.76 for plant spots. Tune `plantR` / `mollyR` in `CONFIG`.
 - Rotation is a view setting; stored coordinates never change.
@@ -209,4 +221,4 @@ Unzip it into the repo root, then commit and push as above.
 
 ## Credits
 
-Map art from the original project. Rebuilt UI.
+Map art from the original project and the official Valorant map API. Rebuilt UI.

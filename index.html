@@ -59,7 +59,7 @@ button{cursor:pointer}
 .menu .sep{height:1px;background:var(--line);margin:4px 2px}
 
 /* ===== layout ===== */
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(520px,46vw,940px);gap:8px;padding:8px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(520px,46vw,940px);grid-template-rows:minmax(0,1fr);gap:8px;padding:8px}
 .stage{min-height:0;container-type:size;display:grid;place-items:center}
 .mapbox{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:12px;overflow:hidden;background:#141b22;border:1px solid var(--line);contain:layout paint;touch-action:none;cursor:grab}
 .mapbox.drag{cursor:grabbing}
@@ -103,7 +103,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 
 /* ===== side panel ===== */
 .panel{min-height:0;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.desc{flex:none;padding:8px 12px 0;font-size:13px;line-height:1.35;color:#cfd9e4;overflow-wrap:anywhere}
+.desc{flex:none;padding:6px 14px;text-align:center;font-size:13px;line-height:1.35;color:#cfd9e4;overflow-wrap:anywhere}
 .shotbox{flex:1;min-height:0;position:relative;background:#04070a;overflow:hidden}
 .shotbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in}
 .shotbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -113,14 +113,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .detail{position:relative;width:480px;max-width:100%;height:260px;flex:none;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#000}
 .detail canvas{display:block;width:100%;height:100%}
 .timebadge{position:absolute;top:10px;right:12px;z-index:2;background:rgba(4,7,10,.78);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:20px;line-height:1;padding:6px 10px;border-radius:9px;letter-spacing:.01em;backdrop-filter:blur(4px);pointer-events:none}
-.pmeta{flex:none;display:flex;align-items:center;gap:6px;padding:6px 9px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pmeta{position:relative;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:34px;padding:6px 9px;border-top:1px solid var(--line);flex-wrap:wrap}
+.stancebadges{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;white-space:nowrap}
 .badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--surf2);border:1px solid var(--line);white-space:nowrap}
 .badge.walk{color:var(--walk)}.badge.jump{color:var(--jump)}.badge.crouch{color:var(--crouch)}
+.badge.ghost{opacity:.1}
+.badge.ghost:hover{opacity:.45}
 .pmeta .grow{flex:1}
-.stancebar{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:none}
-.stancebar button{background:transparent;border:0;padding:3px 7px;font-size:11.5px;color:var(--mut);font-weight:700}
-.stancebar button+button{border-left:1px solid var(--line)}
-.stancebar button[aria-pressed="true"]{background:var(--surf2);color:var(--ink)}
 
 /* ===== svg map ===== */
 .ln .vis{stroke:var(--walk);stroke-width:.15;stroke-linecap:round;opacity:.55;fill:none}
@@ -128,11 +127,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
 .ln.crouch .vis{stroke:var(--crouch)}
 .ln .hit{stroke:transparent;stroke-width:2.8;fill:none;pointer-events:stroke;cursor:pointer}
 .ln.on .vis{stroke-width:.34;opacity:1}
-.ln.pin .vis{stroke-width:.34;opacity:1}
+.ln.pin .vis{stroke-width:.34;opacity:1;stroke-dasharray:1.2 .9}
 .ln .halo{stroke:#fff;stroke-width:.7;opacity:0;fill:none;pointer-events:none}
 .ln.on .halo{opacity:.55}
-.ln.pin .halo{opacity:.55}
+.ln.pin .halo{opacity:.55;stroke-dasharray:1.2 .9}
 .ln.hide{display:none}
+.ring{fill:rgba(255,106,61,.09);stroke:#ff8a5c;stroke-opacity:.78;stroke-width:.22;stroke-dasharray:1.1 .9;opacity:0;pointer-events:none;transition:opacity .15s}
+.ring.on{opacity:1}
 .spot{pointer-events:none}
 .spot.dim{opacity:.15}
 .spot .dot{stroke:#04070a;stroke-width:.08}
@@ -271,13 +272,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(
     </div>
   </section>
   <aside class="panel">
-    <div class="desc" id="shotDesc" hidden></div>
     <div class="shotbox" id="shotbox">
       <canvas id="shotCv" aria-label="Reference screenshot" hidden></canvas>
       <svg id="shotMk" aria-hidden="true"></svg>
       <div id="shotTime" class="timebadge" hidden></div>
       <div id="shotEmpty" class="empty"></div>
     </div>
+    <div class="desc" id="shotDesc" hidden></div>
     <div class="detailbar" id="detailBar" hidden>
       <div class="detail" id="detail"><canvas id="detailCv"></canvas></div>
     </div>
@@ -358,23 +359,25 @@ const mapImg = {
   lotus: 'img/maps/lotus.png',
   pearl: 'img/maps/pearl.png',
   split: 'img/maps/split.png',
+  summit: 'img/maps/summit.png',
   sunset: 'img/maps/sunset.png'
 };
 
 const MAPS = {};
-const M = (id, name) => { MAPS[id] = { name }; };
-M('abyss', 'Abyss');
-M('ascent', 'Ascent');
-M('bind', 'Bind');
-M('breeze', 'Breeze');
-M('corrode', 'Corrode');
-M('fracture', 'Fracture');
-M('haven', 'Haven');
-M('icebox', 'Icebox');
-M('lotus', 'Lotus');
-M('pearl', 'Pearl');
-M('split', 'Split');
-M('sunset', 'Sunset');
+const M = (id, name, ring) => { MAPS[id] = { name, ring }; };
+M('abyss', 'Abyss', 3.65);
+M('ascent', 'Ascent', 3.15);
+M('bind', 'Bind', 2.65);
+M('breeze', 'Breeze', 3.15);
+M('corrode', 'Corrode', 3.15);
+M('fracture', 'Fracture', 3.5);
+M('haven', 'Haven', 3.35);
+M('icebox', 'Icebox', 3.25);
+M('lotus', 'Lotus', 3.25);
+M('pearl', 'Pearl', 3.5);
+M('split', 'Split', 3.5);
+M('summit', 'Summit', 3.35);
+M('sunset', 'Sunset', 3.5);
 
 const STANCE = { walk: 'Normal', jump: 'Jump throw', crouch: 'Crouch' };
 const ID_RE = /^[a-z0-9]{1,40}$/;
@@ -747,6 +750,10 @@ function bindHover() {
 function drawMap() {
   let h = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">';
   h += base(S.map);
+  const ringR = MAPS[S.map].ring || 4.5;
+  h += '<g class="rings">' + VIS.map(l =>
+    '<circle class="ring" data-l="' + esc(l.id) + '" cx="' + l.to[0] + '" cy="' + l.to[1] + '" r="' + ringR + '"/>'
+  ).join('') + '</g>';
   h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
   h += '<g class="mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
   h += '<g class="plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
@@ -779,15 +786,18 @@ function marksSvg(marks, ar) {
   }).join('');
 }
 function metaHtml(l) {
-  const chips = Object.keys(STANCE).map(k =>
-    '<button data-stance="' + k + '" aria-pressed="' + (l.stance === k) + '">' +
-    (k === 'walk' ? 'Walk' : k === 'jump' ? 'Jump' : 'Crouch') + '</button>'
-  ).join('');
-  return '<span class="badge ' + l.stance + '">' + STANCE[l.stance] + '</span>' +
+  const badges = ['walk', 'jump', 'crouch'].map(k => {
+    const cur = l.stance === k;
+    const cls = 'badge ' + k + (cur ? '' : ' ghost');
+    if (OWNER) {
+      return '<button class="' + cls + '" data-stance="' + k + '" aria-pressed="' + cur + '">' + STANCE[k] + '</button>';
+    }
+    return '<span class="' + cls + '">' + STANCE[k] + '</span>';
+  }).join('');
+  return '<div class="stancebadges">' + badges + '</div>' +
     '<span class="grow"></span>' +
     (OWNER
-      ? '<div class="stancebar" role="group" aria-label="Stance">' + chips + '</div>' +
-        '<button class="btn sm" data-edit>Edit</button>' +
+      ? '<button class="btn sm" data-edit>Edit</button>' +
         '<button class="btn sm ghost" data-del>Delete</button>'
       : '');
 }
@@ -883,6 +893,7 @@ function paint() {
     g.classList.toggle('on', g.dataset.l === act);
     g.classList.toggle('pin', g.dataset.l === S.sel);
   });
+  $$('#map .ring').forEach(c => c.classList.toggle('on', !!S.sel && c.dataset.l === S.sel));
   $$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover));
 }
 function spotCluster(kind, ci) {
@@ -893,10 +904,11 @@ function applyFilter() {
   const hot = a ? new Set(a.cluster.items.map(l => l.id)) : null;
   const locked = !!a && !!a.clicked;
   $$('#map .ln').forEach(g => {
+    const isPin = g.dataset.l === S.sel;
     const on = !!hot && hot.has(g.dataset.l);
     g.classList.toggle('hot', on);
-    g.classList.toggle('dim', !!hot && !on);
-    g.classList.toggle('hide', !!hot && !on && locked);
+    g.classList.toggle('dim', !!hot && !on && !isPin);
+    g.classList.toggle('hide', !!hot && !on && locked && !isPin);
   });
   $$('#map .spot').forEach(g => {
     const kind = g.dataset.kind;
@@ -938,8 +950,9 @@ function toggleSpot(kind, ci) {
     S.filter = { kind, id, clicked: true };
   }
   if (S.filter) {
-    S.sel = null;
-    S.preview = id;
+    const connected = c.items.some(l => l.id === S.sel);
+    if (!connected) { S.sel = null; S.preview = id; }
+    else if (S.sel) S.preview = S.sel;
   }
   applyFilter();
   paint();
@@ -1402,42 +1415,43 @@ async function saveToSite() {
   const btn = $('#saveBtn');
   btn.disabled = true;
   try {
-    let handle = await metaGet('dir');
-    if (!handle) {
+    let handle;
+    try {
+      /* first await on the click: keeps the user activation for the picker */
       handle = await window.showDirectoryPicker({ id: 'brimstone-site', mode: 'readwrite' });
-      await metaSet('dir', handle);
-    }
-    if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
-      if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') {
-        throw new Error('write permission was not granted');
-      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') { toast('Save cancelled.'); return; }
+      toast('Save failed: ' + ((e && e.name) || '') + ' ' + ((e && e.message) || 'could not open the folder picker'), true);
+      return;
     }
     const dataDir = await handle.getDirectoryHandle('data', { create: true });
     const imgDir = await handle.getDirectoryHandle('img', { create: true });
     const lineDir = await imgDir.getDirectoryHandle('lineups', { create: true });
-    let imgs = 0;
+    let imgs = 0, failed = 0;
     for (const l of LINEUPS) {
-      if (l.blob) {
-        await writeFile(lineDir, l.id + '.png', l.blob);
-        imgs += 1;
-      }
+      if (!l.blob) continue;
+      try { await writeFile(lineDir, l.id + '.png', l.blob); imgs += 1; }
+      catch (e) { failed += 1; }
     }
     const json = JSON.stringify(exportEntries(), null, 1) + '\n';
     await writeFile(dataDir, 'lineups.json', new Blob([json], { type: 'application/json' }));
     const ljson = JSON.stringify(exportLabels(), null, 1) + '\n';
     await writeFile(dataDir, 'labels.json', new Blob([ljson], { type: 'application/json' }));
-    await metaSet('dirty', false);
-    await metaSet('removed', []);
-    await metaSet('removedLabels', []);
     setDirty(false);
+    try {
+      await metaSet('dirty', false);
+      await metaSet('removed', []);
+      await metaSet('removedLabels', []);
+    } catch (e) { /* metadata is not worth failing the save over */ }
     for (const l of LINEUPS) { l.fromFile = true; try { await dbPut(l); } catch (e) { /* ignore */ } }
     for (const l of LABELS) { l.fromFile = true; try { await dbPutLabel(l); } catch (e) { /* ignore */ } }
     toast('Saved ' + LINEUPS.length + ' lineup' + (LINEUPS.length === 1 ? '' : 's') + ', ' +
       LABELS.length + ' label' + (LABELS.length === 1 ? '' : 's') +
-      (imgs ? ' and ' + imgs + ' image' + (imgs === 1 ? '' : 's') : '') + '. Commit and push to publish.');
+      (imgs ? ' and ' + imgs + ' image' + (imgs === 1 ? '' : 's') : '') +
+      (failed ? ' (' + failed + ' image' + (failed === 1 ? '' : 's') + ' could not be written)' : '') +
+      '. Commit and push to publish.');
   } catch (e) {
-    if (e && e.name === 'AbortError') toast('Save cancelled.');
-    else toast('Save failed: ' + ((e && e.message) || 'unknown error'), true);
+    toast('Save failed: ' + ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || 'unknown error'), true);
   } finally {
     btn.disabled = false;
   }
