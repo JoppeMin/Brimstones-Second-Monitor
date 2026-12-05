@@ -57,16 +57,14 @@ const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
 const shotImgs = new Map();
 const SHOT_CACHE_MAX = 8;
-let detailToken = 0, panelToken = 0;
+let panelToken = 0;
 let shotKey = null;
 let lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-let lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
 let hoverTimer = 0;
 let labelsTimer = 0;
 let switchTimer = 0;
 let lastPick = null;
 let renderQueued = false;
-let mkKey = '';
 let ptrPending = false, ptrX = 0, ptrY = 0, pointerActive = false;
 let lastClient = null, panning = false, rotating = false, leaveTimer = 0, rotTimer = 0;
 let pointerSpeed = 0, lastMove = null;
@@ -613,27 +611,23 @@ function metaHtml(l) {
 function drawShot() {
   const l = preview();
   const pinned = !!(S.sel && l && l.id === S.sel);
-  const key = l ? [l.id, l.ar, l.stance, l.time, l.desc, l.rev || 0, l.src || '', OWNER ? 1 : 0,
-    (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';'), pinned ? 'p' : 'h'].join('|') : '';
+  const key = l ? [l.id, l.ar, l.stance, l.time, l.desc, l.rev || 0, l.src || '', OWNER ? 1 : 0, pinned ? 'p' : 'h'].join('|') : '';
   if (key === shotKey) return;
   shotKey = key;
-  const cv = $('#shotCv'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
+  const cv = $('#shotCv'), empty = $('#shotEmpty'), tm = $('#shotTime');
   const dsc = $('#shotDesc');
   const pmeta = $('#pmeta');
   const hint = $('#shotHint');
   if (pmeta) pmeta.dataset.id = l ? l.id : '';
   if (!l) {
     cv.hidden = true;
-    mk.hidden = true;
     tm.hidden = true;
     dsc.hidden = true;
     empty.hidden = false;
     if (hint) hint.hidden = true;
     const skel = $('#shotSkel');
     if (skel) skel.hidden = true;
-    $('#detailBar').hidden = true;
     lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-    lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
     empty.innerHTML = VIS.length
       ? '<div><b>Hover a line or spot</b> to see its reference shot.</div>'
       : '<div><b>No lineups on ' + esc(MAPS[S.map].name) + ' yet.</b><br><br><button class="btn primary sm" data-add>+ Add one</button></div>';
@@ -656,24 +650,13 @@ function drawShot() {
   if (!pinned) {
     /* Hover preview is metadata only; no screenshot decode until the lineup is clicked. */
     cv.hidden = true;
-    mk.hidden = true;
     const skel = $('#shotSkel');
     if (skel) skel.hidden = true;
     if (hint) hint.hidden = false;
-    $('#detailBar').hidden = true;
     lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-    lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
     return;
   }
   if (hint) hint.hidden = true;
-  mk.hidden = false;
-  const mkey = l.id + '|' + l.ar + '|' + (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';');
-  if (mkKey !== mkey) {
-    mkKey = mkey;
-    mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
-    mk.innerHTML = marksSvg(l.marks, l.ar);
-  }
-  drawDetail(l);
   drawPanelImage(l);
 }
 /* draw the screenshot into a canvas so switching previews doesn't re-decode an <img> */
@@ -714,42 +697,6 @@ function drawPanelImage(l) {
     if (skel) skel.hidden = true;
     cv.classList.add('on');
     lastPanel = { src, w: cw, h: ch, rev };
-  });
-}
-function drawDetail(l) {
-  const bar = $('#detailBar'), box = $('#detail'), cv = $('#detailCv');
-  const arrow = l && (l.marks || []).find(m => m.k === 'arrow');
-  if (!arrow) { bar.hidden = true; lastDetail.src = ''; return; }
-  bar.hidden = false;
-  const u = clamp(+arrow.x2, 0, 1), v = clamp(+arrow.y2, 0, 1);
-  const src = imgUrl(l);
-  if (!src) { bar.hidden = true; lastDetail.src = ''; return; }
-  const cw = box.clientWidth, ch = box.clientHeight;
-  if (!cw || !ch) return;
-  const rev = l.rev || 0;
-  if (lastDetail.src === src && lastDetail.u === u && lastDetail.v === v &&
-      lastDetail.w === cw && lastDetail.h === ch && lastDetail.rev === rev) return;
-  const token = ++detailToken;
-  getShotImg(src, img => {
-    if (token !== detailToken) return;
-    if (!img) { bar.hidden = true; lastDetail.src = ''; return; }
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!iw || !ih || !cv.getContext) { lastDetail.src = ''; return; }
-    const ctx = cv.getContext('2d');
-    if (!ctx) { lastDetail.src = ''; return; }
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(ch * dpr));
-    if (cv.width !== W) cv.width = W;
-    if (cv.height !== H) cv.height = H;
-    let sw = iw / 10;
-    let sh = sw * (ch / cw);
-    if (sh > ih) { sh = ih; sw = sh * (cw / ch); }
-    if (sw > iw) { sw = iw; sh = sw * (ch / cw); }
-    const sx = clamp(u * iw - sw / 2, 0, Math.max(0, iw - sw));
-    const sy = clamp(v * ih - sh / 2, 0, Math.max(0, ih - sh));
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-    lastDetail = { src, u, v, w: cw, h: ch, rev };
   });
 }
 function spotCluster(kind, ci) {
@@ -2036,7 +1983,7 @@ function bindUI() {
   $('#lb').addEventListener('click', () => { $('#lb').hidden = true; });
   window.addEventListener('resize', () => {
     const l = preview();
-    if (l) { drawPanelImage(l); drawDetail(l); }
+    if (l) drawPanelImage(l);
   });
   $('#shotEmpty').addEventListener('click', e => {
     if (e.target.closest('[data-add]')) openAdd();

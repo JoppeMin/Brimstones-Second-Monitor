@@ -43,8 +43,8 @@
 }
 .shot-hint b{color:var(--ink)}
 
-/* Panel screenshot fades in after its first paint. */
-.shotbox canvas{opacity:0;transition:opacity 120ms cubic-bezier(.2,.8,.2,1)}
+/* Panel screenshot appears immediately after its first paint. */
+.shotbox canvas{opacity:0}
 .shotbox canvas.on{opacity:1}
 
 /* The engine writes classes; these keep the border/cursor semantics clear. */
@@ -80,5 +80,4 @@ body.stress #saveBtn,body.stress #saveDl,body.stress #optImgs,body.stress #pubBt
 @media(prefers-reduced-motion:reduce){
   .mk{animation:none}
   .maproot.map-in{animation:none}
-  .shotbox canvas{transition:opacity 120ms linear}
 }
