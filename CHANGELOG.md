@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-05 — Composited zoom/pan + auto-rotate everywhere
+
+### Changes
+- Replaced the SVG `viewBox` zoom/pan (which re-rendered 300+ lines and 600+ spots every
+  frame) with a **CSS transform on `#map`**: `translate(...) scale(...)` around a 0,0 origin.
+  The SVG viewBox stays `0 0 100 100`; the map root keeps its 200ms CSS rotation.
+- Wheel, double-click and label placement now use **content-space** coordinates through the
+  maproot `getScreenCTM()` (`mapContentPoint`). The add-form map still uses the old
+  `mapPoint` + `invRot` path.
+- `ResizeObserver` re-applies the transform so a resized mapbox keeps the same view.
+- **Auto-rotate now tested on all 13 maps.** The “Attacker Spawn” label lands at y ≈ 0.813–0.939
+  of the map height and x ≈ 0.43–0.60 of the width. Rotations used: 90° for abyss, ascent,
+  corrode, haven, split; 270° for icebox; 0° for bind, breeze, fracture, lotus, pearl, summit,
+  sunset.
+
+### Measured (headless Chrome 158, 1440×900, 300-line stress on sunset = 306 lines / 594 spots / 2,178 nodes)
+
+| Measure | Previous step | Now |
+|---|---|---|
+| Long tasks during ~14s cursor sweep | 0 | **0** |
+| Panel preview mutations during sweep | 10 | **7** |
+| Hover-to-panel | 109ms (80 intent + frame) | **117ms** (80 intent + ~37ms) |
+| drawMap / nodes / CLS during sweep | 1 / stable / 0 | 1 / 2,178 stable / **0.000** |
+| Pan / zoom frames | 65 / 77 | **80 / 73** |
+| Pan / zoom long tasks | 15 (max 93ms) | **6 (max 81ms)** |
+| Auto-rotate | Split only | **all 13 maps checked** |
+| Exceptions | 0 | 0 |
+
+The composited transform cut pan/zoom long tasks by 60% but did not reach zero; the remaining six
+are in the pan/zoom sample. The zoomed visual (scale ~4) shows the wall art crisp; the computed
+line stroke remains 2px, but the CSS-scaled visual thickness at high zoom was not separately
+measured.
+
+### Unverified / still open
+- 6 pan/zoom long tasks (max 81ms) in headless; real-GPU behavior unmeasured.
+- Visual line thickness under the composited CSS scale at high zoom; the computed style stays 2px.
+- Reduced-motion behavior still not exercised with an emulated preference.
+- Save to site / Publish / add form unchanged and not re-tested.
+- Automated screenshots sometimes capture the panel before its screenshot decodes; the live app
+  loads it normally.
+
+
 ## 2026-12-05 — Performance follow-up 2 + map auto-rotate
 
 ### Changes

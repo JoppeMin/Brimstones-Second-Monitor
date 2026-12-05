@@ -79,10 +79,11 @@ static and only someone with write access to the repository can change it. See
 - Labels have a dark outline and are never recreated on hover; they fade only when a lineup is
   pinned or after a short continuous hover.
 - Wheel zooms toward the cursor, drag pans, double-click zooms in; the toolbar has rotate, zoom and
-  reset. Rotation keeps labels upright.
-- Switching maps auto-rotates to put that map’s **Attacker Spawn** label at the bottom centre
-  (Split, for example, opens at 90°). Manual rotation with `R` or the toolbar still works; the next
-  map switch re-applies the auto orientation.
+  reset. Rotation keeps labels upright. Zoom and pan use a composited CSS transform (the SVG
+  viewBox no longer changes per frame).
+- Switching maps auto-rotates to put that map’s **Attacker Spawn** label at the bottom centre.
+  All 13 maps are covered; the label lands at ~81–94% of the map height. Manual rotation with `R`
+  or the toolbar still works; the next map switch re-applies the auto orientation.
 - The spot preview follows the same 80ms hover intent as lines, so sweeping does not churn the panel.
 
 - **Map row** across the top — one click to switch maps.

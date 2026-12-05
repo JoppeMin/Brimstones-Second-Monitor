@@ -21,6 +21,14 @@ function mapPoint(el, e) {
   const q = p.matrixTransform(el.getScreenCTM().inverse());
   return [q.x, q.y];
 }
+/* Content coordinates (after the maproot rotation) for the main map. */
+function mapContentPoint(e) {
+  const root = document.querySelector('#map .maproot');
+  if (!root || !root.getScreenCTM) return mapPoint($('#map'), e);
+  const p = new DOMPoint(e.clientX, e.clientY);
+  const q = p.matrixTransform(root.getScreenCTM().inverse());
+  return [q.x, q.y];
+}
 
 let toastTimer = 0;
 function toast(msg, err) {
@@ -376,7 +384,14 @@ function applyVB() {
   VB.x = clamp(VB.x, 0, 100 - VB.w);
   VB.y = clamp(VB.y, 0, 100 - VB.w);
   const svg = $('#map');
-  if (svg && svg.setAttribute) svg.setAttribute('viewBox', VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.w);
+  if (svg) {
+    const s = 100 / VB.w;
+    const unit = (svg.clientWidth || 0) / 100;
+    const tx = -VB.x * unit * s;
+    const ty = -VB.y * unit * s;
+    svg.style.transformOrigin = '0 0';
+    svg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+  }
   const rz = $('#rz');
   if (rz) rz.style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
   /* Lazy: the next pick() recomputes from the final transform. Caching 900+
@@ -1780,9 +1795,9 @@ function bindUI() {
 
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    zoomAt(mapPoint(svg, e), e.deltaY < 0 ? 0.84 : 1 / 0.84);
+    zoomAt(mapContentPoint(e), e.deltaY < 0 ? 0.84 : 1 / 0.84);
   }, { passive: false });
-  svg.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(mapPoint(svg, e), 0.65); });
+  svg.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(mapContentPoint(e), 0.65); });
   svg.addEventListener('pointerleave', () => { pointerActive = false; ptrPending = false; if (!drag) clearHover(); });
   svg.addEventListener('pointermove', e => {
     if (DEBUG) dbgPointer();
@@ -1832,7 +1847,7 @@ function bindUI() {
         S.selLabel = lb.dataset.lb;
         applyLabelSel();
       } else {
-        const p = invRot(mapPoint(svg, e));
+        const p = mapContentPoint(e);
         placeLabel(p[0], p[1]);
       }
       return;
@@ -1844,7 +1859,7 @@ function bindUI() {
   });
   svg.addEventListener('pointercancel', () => { drag = null; mapbox.classList.remove('drag'); });
   if ('ResizeObserver' in window) {
-    new ResizeObserver(() => { geo.ready = false; }).observe(mapbox);
+    new ResizeObserver(() => { applyVB(); }).observe(mapbox);
   }
   svg.addEventListener('transitionend', e => {
     if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) geo.ready = false;
