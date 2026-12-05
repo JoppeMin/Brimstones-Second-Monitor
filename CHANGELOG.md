@@ -2,16 +2,16 @@
 
 ## 2026-12-05 — Quiz mode
 
-- New **Quiz** button next to Add lineup. A round picks a random quiz-ready lineup on the currently
-  active map (must have an image, an arrow mark and a `to` target) and shows **both** the lineup
-  screenshot and the current map.
-- The screenshot keeps its first red arrow visible. The first click is **where that arrow ends**
-  (the lineup point). The map is the live map base with spots and labels, in the current rotation;
-  the second click is **the target point** (where it lands) in map coordinates.
-- Scoring is separate for the two surfaces: 9% of the image for the arrow end, 6 map units for the
-  target. The result shows 2/2, 1/2 or 0/2, your two pins, the reference arrow end/target and the
-  lineup stance/time/description. **Reveal** exposes the answer early; **Next** picks another
-  lineup on the same map; **Done** closes and clears the image/map.
+- New **Quiz** button next to Add lineup. A **five-lineup session** runs on the currently active map:
+  each round uses a random quiz-ready lineup (image, arrow mark, `to` target), with no repeats in
+  the session, round progress (`Round n / 5`) and a running score.
+- The screenshot is shown **with no marks, arrows or labels**. The first click is **where the first
+  red arrow would end** (the lineup point). The map is the live map base with spots and labels, in
+  the current rotation; the second click is **the target point** (where it lands).
+- The reference arrow and target are revealed **only with the result** (or Reveal). Scoring is
+  separate for the two surfaces: 9% of the image for the arrow end, 6 map units for the target.
+  Results show the round points and running session points; after five rounds, a session summary
+  shows the total and offers **Play again**. **Done** closes and clears the image/map.
 - Native `<dialog>` + `showModal()`; Escape closes. App hotkeys are suppressed while the dialog is
   open.
 - Contained by design: `js/quiz.js` is a dynamic import, `css/quiz.css` is linked on first open, the
@@ -19,8 +19,9 @@
   is generated on demand from the active map. Synthetic stress lineups are excluded via
   `persistable()`.
 - Quiz tests added (`scoreImage`, `scoreMap`, `arrowOf`, `targetOf`, `pickQuiz`): **57/57** data
-  tests pass. Browser flow was exercised: arrow-end click hits, arbitrary map click misses, reference
-  shown, Next resets both surfaces, Done clears them, no exceptions.
+  tests pass. Browser checks confirm the pre-answer image has **no arrow or pins**, the reference
+  appears only after the answer, Next advances 1/5 → 2/5, five rounds produce a session summary and
+  Play again resets to round 1, with no exceptions.
 - Fixed during verification: duplicate `#quizMap` id (the map-name span swallowed the SVG lookup)
   and the map `<image>` being parsed as an HTML `<img>`; the map markup is now parsed with
   `DOMParser` and imported as SVG.

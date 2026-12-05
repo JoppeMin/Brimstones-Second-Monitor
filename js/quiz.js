@@ -52,7 +52,9 @@ function rotPoint(x, y, rot) {
 }
 function invRotPoint(x, y, rot) { return rotPoint(x, y, -rot); }
 
-let dialog = null, els = null, Q = null, cssLoaded = false;
+let dialog = null, els = null, Q = null, SESSION = null, cssLoaded = false;
+
+const SESSION_SIZE = 5;
 
 function loadCss() {
   if (cssLoaded) return;
@@ -76,7 +78,7 @@ function ensure() {
     <div class="quiz-box">
       <div class="quiz-head">
         <div>
-          <div class="quiz-kicker">Quiz · <span id="quizMapName"></span></div>
+          <div class="quiz-kicker">Quiz · <span id="quizMapName"></span> · <span id="quizRound">Round 1 / 5</span></div>
           <h2 id="quizTitle">Where is the lineup?</h2>
         </div>
         <button class="icobtn" id="quizClose" type="button" aria-label="Close quiz">×</button>
@@ -112,6 +114,7 @@ function ensure() {
   document.body.appendChild(dialog);
   els = {
     mapName: dialog.querySelector('#quizMapName'),
+    round: dialog.querySelector('#quizRound'),
     prompt: dialog.querySelector('#quizPrompt'),
     step: dialog.querySelector('#quizStep'),
     score: dialog.querySelector('#quizScore'),
@@ -132,7 +135,16 @@ function ensure() {
   dialog.addEventListener('close', clear);
   els.close.addEventListener('click', () => dialog.close());
   els.done.addEventListener('click', () => dialog.close());
-  els.next.addEventListener('click', () => { if (Q) start(Q.ctx); });
+  els.next.addEventListener('click', () => {
+    if (!Q || !SESSION) return;
+    if (SESSION.done) {
+      SESSION = { total: SESSION.total, round: 0, score: 0, ids: [], done: false };
+      start(Q.ctx);
+      return;
+    }
+    if (SESSION.round >= SESSION.total) { finish(); return; }
+    start(Q.ctx);
+  });
   els.reveal.addEventListener('click', reveal);
   els.imageStage.addEventListener('click', onImageClick);
   els.mapStage.addEventListener('click', onMapClick);
@@ -146,6 +158,7 @@ function clear() {
   els.map.innerHTML = '';
   els.mapPins.innerHTML = '';
   Q = null;
+  SESSION = null;
 }
 
 function pin(container, x, y, cls, label) {
@@ -171,11 +184,14 @@ function drawArrow() {
 function paintImage() {
   if (!Q) return;
   els.imagePins.innerHTML = '';
+  els.imageMk.innerHTML = '';
+  const ref = Q.revealed && Q.arrow;
+  if (ref) drawArrow();
   if (Q.imageGuess) {
     const cls = 'user' + (Q.result ? (Q.result.image ? ' hit' : ' miss') : '');
     pin(els.imagePins, Q.imageGuess.x, Q.imageGuess.y, cls, 'you');
   }
-  if (Q.revealed && Q.arrow) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'arrow end');
+  if (ref) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'arrow end');
   els.imageStage.classList.toggle('revealed', !!Q.revealed);
 }
 
@@ -197,19 +213,23 @@ function paintMap() {
 
 function start(ctx) {
   const last = Q && Q.current ? Q.current.id : null;
-  const l = pickQuiz(ctx.lineups, last);
+  const pool = ctx.lineups.filter(l => !SESSION.ids.includes(l.id));
+  const l = pickQuiz(pool.length ? pool : ctx.lineups, last);
   if (!l) {
     ctx.notify && ctx.notify('No quiz-ready lineups on ' + ctx.mapName + '.', true);
     dialog.close();
     return;
   }
+  SESSION.round++;
+  SESSION.ids.push(l.id);
   const arrow = arrowOf(l);
   const target = targetOf(l);
-  Q = { ctx, current: l, arrow, target, step: 0, imageGuess: null, mapGuess: null, result: null, revealed: false };
+  Q = { ctx, current: l, arrow, target, step: 0, imageGuess: null, mapGuess: null, result: null, revealed: false, scored: false };
   els.mapName.textContent = ctx.mapName;
+  els.round.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
   els.prompt.textContent = 'Click where the first red arrow ends on the screenshot.';
   els.step.textContent = '1 of 2 · lineup point';
-  els.score.textContent = '';
+  els.score.textContent = SESSION.score + ' pts';
   els.result.hidden = true;
   els.result.textContent = '';
   els.result.className = 'quiz-result';
@@ -253,7 +273,6 @@ function start(ctx) {
   } catch (e) {
     els.map.innerHTML = ctx.mapSvg;
   }
-  drawArrow();
 }
 
 function onImageClick(e) {
@@ -296,9 +315,16 @@ function metaHtml(l, ctx) {
 
 function showAnswer() {
   const r = Q.result;
+  if (!Q.scored) {
+    Q.scored = true;
+    Q.points = (r.image ? 1 : 0) + (r.map ? 1 : 0);
+    SESSION.score += Q.points;
+  }
+  const pts = (r.image ? 1 : 0) + (r.map ? 1 : 0);
   els.reveal.hidden = true;
   els.next.textContent = 'Next lineup';
-  els.score.textContent = (r.image && r.map) ? '2 / 2' : (r.image || r.map) ? '1 / 2' : '0 / 2';
+  els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · complete';
+  els.score.textContent = pts + ' / 2 · ' + SESSION.score + (SESSION.score === 1 ? ' pt' : ' pts');
   els.result.hidden = false;
   els.result.className = 'quiz-result ' + ((r.image && r.map) ? 'good' : (r.image || r.map) ? 'close' : 'miss');
   els.result.textContent = (r.image && r.map)
@@ -333,11 +359,31 @@ function reveal() {
   showAnswer();
 }
 
+function finish() {
+  if (!Q || !SESSION) return;
+  SESSION.done = true;
+  els.prompt.textContent = 'Session complete.';
+  els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
+  els.score.textContent = SESSION.score + ' / ' + (SESSION.total * 2);
+  els.result.hidden = false;
+  const pct = SESSION.total ? SESSION.score / (SESSION.total * 2) : 0;
+  els.result.className = 'quiz-result ' + (pct >= .75 ? 'good' : pct >= .4 ? 'close' : 'miss');
+  els.result.textContent = 'Session complete: ' + SESSION.score + ' of ' +
+    (SESSION.total * 2) + ' points over ' + SESSION.total + ' lineups.';
+  els.meta.hidden = false;
+  els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
+  els.reveal.hidden = true;
+  els.next.textContent = 'Play again';
+  els.imageStage.classList.add('locked');
+  els.mapStage.classList.add('locked');
+}
+
 export function openQuiz(ctx) {
   if (!ctx || !ctx.lineups || !ctx.lineups.length) return;
   ensure();
   if (dialog.open) dialog.close();
   dialog.showModal();
+  SESSION = { total: Math.min(SESSION_SIZE, ctx.lineups.length), round: 0, score: 0, ids: [], done: false };
   Q = null;
   start(ctx);
 }
