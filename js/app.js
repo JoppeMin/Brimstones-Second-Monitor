@@ -1,6 +1,7 @@
 import { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitize, sanitizeLabel, clusters } from './data.js';
 import { dbAll, dbPut, dbDel, dbAllLabels, dbPutLabel, dbDelLabel, metaGet, metaSet, memoryOnly, markMemoryOnly } from './storage.js';
 import { publishToGitHub, linesSig } from './publish.js';
+import { DEBUG, tick as dbgTick, pointerTick as dbgPointer, debugStart as dbgStart } from './debug.js';
 
 (function () {
 'use strict';
@@ -36,7 +37,7 @@ function toast(msg, err) {
 /* =====================================================================
    4. STATE + STORAGE (IndexedDB; browser is the working database)
    ===================================================================== */
-const S = { map: 'ascent', rot: 0, hover: null, sel: null, preview: null, filter: null, labelMode: false, selLabel: null };
+const S = { map: 'ascent', rot: 0, hover: null, hoverSpot: null, sel: null, preview: null, filter: null, labelsFaint: false, labelMode: false, selLabel: null };
 let LINEUPS = [], VIS = [], LABELS = [], dirty = false;
 let plantCache = [], mollyCache = [];
 let OWNER = false;
@@ -53,6 +54,17 @@ let shotKey = null;
 let lastPanel = { src: '', w: 0, h: 0, rev: 0 };
 let lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
 let hoverTimer = 0;
+let labelsTimer = 0;
+let switchTimer = 0;
+let lastPick = null;
+let renderQueued = false;
+let mkKey = '';
+let ptrPending = false, ptrX = 0, ptrY = 0, pointerActive = false;
+let focusState = '', labelState = '', filterState = '';
+const mapNodes = { lines: [], spots: [], labels: null, focus: null, ring: null, filterBar: null, filterText: null };
+const lnState = new Map();
+const spotState = new Map();
+const geo = { spots: [], lines: [], ready: false };
 
 function addRecord(rec) {
   if (!rec || byId.has(rec.id)) return;
@@ -126,6 +138,7 @@ function getShotImg(src, cb) {
   img.src = src;
 }
 function sync() {
+  if (DEBUG) dbgTick('sync');
   VIS = LINEUPS.filter(l => l.map === S.map);
   plantCache = clusters(VIS, 'to', CONFIG.plantR);
   mollyCache = clusters(VIS, 'from', CONFIG.mollyR);
@@ -139,6 +152,11 @@ function sync() {
   if (S.preview && !ids.has(S.preview)) S.preview = null;
   if (S.sel && !ids.has(S.sel)) S.sel = null;
   if (S.hover && !ids.has(S.hover)) S.hover = null;
+  if (S.hoverSpot) {
+    const c = (S.hoverSpot.kind === 'plant' ? plantCache : mollyCache)[S.hoverSpot.ci];
+    if (!c) S.hoverSpot = null;
+  }
+  if (!S.hover && !S.hoverSpot) S.labelsFaint = false;
   if (!S.preview) {
     const list = shownList();
     if (list[0]) S.preview = list[0].id;
@@ -160,7 +178,7 @@ function shownList() {
 /* =====================================================================
    5. MAP VIEW
    ===================================================================== */
-const VB = { x: 0, y: 0, w: 100 };
+const VB = { x: 0, y: 0, w: 100, target: 100 };
 
 function base(id) {
   const src = mapImg[id];
@@ -179,42 +197,184 @@ function lineHtml(l) {
   const a = l.from, b = l.to;
   const xy = 'x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"';
   return '<g class="ln ' + l.stance + '" data-l="' + esc(l.id) + '">' +
+    '<line class="glow" ' + xy + '/>' +
     '<line class="vis" ' + xy + '/>' +
-    '<line class="hit" ' + xy + '/>' +
     '</g>';
 }
 function spotHtml(c, kind, i) {
-  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ' 0.9 -0.7)"' : '';
-  const n = c.n > 1 ? '<text class="cnt" x="0.9" y="-0.7"' + anti + '>' + c.n + '</text>' : '';
   const shape = kind === 'plant'
-    ? '<path class="dot" d="M0 -0.38 L0.38 0 L0 0.38 L-0.38 0 Z"/>'
+    ? '<rect class="dot" x="-0.27" y="-0.27" width="0.54" height="0.54" rx="0.1" transform="rotate(45)"/>'
     : '<circle class="dot" r="0.31"/>';
+  const s = String(c.n);
+  const n = c.n > 1
+    ? '<g class="cnt"><rect x="0.72" y="-1.7" width="' + (0.9 + (s.length - 1) * 0.46).toFixed(2) + '" height="1.35" rx=".67"/><text x="' + (0.72 + (0.9 + (s.length - 1) * 0.46) / 2).toFixed(2) + '" y="-.72">' + s + '</text></g>'
+    : '';
   const label = (kind === 'plant' ? 'Plant spot' : 'Molly spot') + ' · ' + c.n + ' lineup' + (c.n === 1 ? '' : 's');
   return '<g class="spot ' + kind + '" role="img" aria-label="' + esc(label) + '" data-kind="' + kind + '" data-ci="' + i + '" transform="translate(' + c.x + ' ' + c.y + ')">' +
-    shape + n + '<circle class="hit" r="3.2"/></g>';
+    shape + n + '</g>';
 }
 function labelHtml(l) {
   const w = Math.max(7, l.text.length * 1.4 + 3);
   const cls = 'lab' + (S.labelMode ? ' edit' : '') + (S.selLabel === l.id ? ' sel' : '');
-  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ')"' : '';
   return '<g class="' + cls + '" data-lb="' + esc(l.id) + '" transform="translate(' + l.x + ' ' + l.y + ')">' +
-    '<rect class="lbhit" x="' + (-w / 2).toFixed(1) + '" y="-2" width="' + w.toFixed(1) + '" height="4"' + anti + '/>' +
-    '<text class="labtext" y="0"' + anti + '>' + esc(l.text) + '</text>' +
+    '<rect class="lbhit" x="' + (-w / 2).toFixed(1) + '" y="-2" width="' + w.toFixed(1) + '" height="4"/>' +
+    '<text class="labtext" y="0">' + esc(l.text) + '</text>' +
     '</g>';
 }
 function labelText(l) {
-  const anti = S.rot ? ' transform="rotate(' + (-S.rot) + ' ' + l.x + ' ' + l.y + ')"' : '';
-  return '<text class="labtext" x="' + l.x + '" y="' + l.y + '"' + anti + '>' + esc(l.text) + '</text>';
+  return '<text class="labtext" x="' + l.x + '" y="' + l.y + '">' + esc(l.text) + '</text>';
 }
 
-
+/* ---- deterministic interaction: screen geometry, nearest picker, state render ---- */
+function segmentDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const L = dx * dx + dy * dy;
+  let t = L ? ((px - x1) * dx + (py - y1) * dy) / L : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function cacheGeom() {
+  const root = $('#map .maproot');
+  if (!root || !root.getScreenCTM) { geo.ready = false; return; }
+  const m = root.getScreenCTM();
+  if (!m) return;
+  geo.spots = [];
+  const addSpots = (cache, kind) => {
+    for (let i = 0; i < cache.length; i++) {
+      const c = cache[i];
+      const p = new DOMPoint(c.x, c.y).matrixTransform(m);
+      geo.spots.push({ kind: 'spot', kind2: kind, ci: i, c, x: p.x, y: p.y });
+    }
+  };
+  addSpots(mollyCache, 'molly');
+  addSpots(plantCache, 'plant');
+  geo.lines = VIS.map(l => {
+    const a = new DOMPoint(l.from[0], l.from[1]).matrixTransform(m);
+    const b = new DOMPoint(l.to[0], l.to[1]).matrixTransform(m);
+    return { kind: 'line', id: l.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  });
+  geo.ready = true;
+}
+function lockCluster() {
+  const a = activeFilter();
+  return a ? a.cluster : null;
+}
+function pickAt(px, py) {
+  if (!geo.ready) cacheGeom();
+  const lock = lockCluster();
+  const lockIds = lock ? new Set(lock.items.map(l => l.id)) : null;
+  let best = null, bd = Infinity;
+  for (const s of geo.spots) {
+    if (lock && s.c !== lock) continue;
+    const d = Math.hypot(px - s.x, py - s.y);
+    if (d <= 14 && d < bd) { best = s; bd = d; }
+  }
+  if (best) return { kind: 'spot', kind2: best.kind2, ci: best.ci, c: best.c, x: best.x, y: best.y, d: bd };
+  for (const l of geo.lines) {
+    if (lock && !lockIds.has(l.id)) continue;
+    const d = segmentDist(px, py, l.x1, l.y1, l.x2, l.y2);
+    if (d <= 8 && d < bd) { best = l; bd = d; }
+  }
+  return best ? { kind: 'line', id: best.id, x1: best.x1, y1: best.y1, x2: best.x2, y2: best.y2, d: bd } : null;
+}
+function pickDist(p, px, py) {
+  if (!p) return Infinity;
+  return p.kind === 'spot' ? Math.hypot(px - p.x, py - p.y) : segmentDist(px, py, p.x1, p.y1, p.x2, p.y2);
+}
+function samePick(a, b) {
+  if (!a || !b) return a === b;
+  if (a.kind !== b.kind) return false;
+  return a.kind === 'spot' ? (a.kind2 === b.kind2 && a.ci === b.ci) : a.id === b.id;
+}
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  if ('requestAnimationFrame' in window) requestAnimationFrame(() => { renderQueued = false; render(); });
+  else { renderQueued = false; render(); }
+}
+function processHover(px, py) {
+  if (!pointerActive) return;
+  const pick = pickAt(px, py);
+  if (samePick(pick, lastPick)) { clearTimeout(switchTimer); switchTimer = 0; return; }
+  if (!lastPick) { lastPick = pick; setHoverPick(pick); return; }
+  if (!pick) { lastPick = null; setHoverPick(null); return; }
+  const curD = pickDist(lastPick, px, py);
+  const zone = lastPick.kind === 'spot' ? 20 : 14;
+  if (pick.d + 2 < curD) {
+    clearTimeout(switchTimer);
+    switchTimer = 0;
+    lastPick = pick;
+    setHoverPick(pick);
+    return;
+  }
+  if (curD > zone) {
+    clearTimeout(switchTimer);
+    switchTimer = setTimeout(() => {
+      switchTimer = 0;
+      lastPick = pick;
+      setHoverPick(pick);
+    }, 80);
+  } else {
+    clearTimeout(switchTimer);
+    switchTimer = 0;
+  }
+}
+function setHoverPick(p) {
+  const nextLine = p && p.kind === 'line' ? p.id : null;
+  const nextSpot = p && p.kind === 'spot' ? { kind: p.kind2, ci: p.ci, pick: p } : null;
+  const changed = S.hover !== nextLine ||
+    (!!S.hoverSpot) !== (!!nextSpot) ||
+    (nextSpot && S.hoverSpot && (S.hoverSpot.kind !== nextSpot.kind || S.hoverSpot.ci !== nextSpot.ci));
+  if (!changed) { scheduleRender(); return; }
+  S.hover = nextLine;
+  S.hoverSpot = nextSpot;
+  clearTimeout(hoverTimer);
+  if (!nextLine && !nextSpot) {
+    clearTimeout(labelsTimer);
+    labelsTimer = 0;
+    S.labelsFaint = false;
+    scheduleRender();
+    return;
+  }
+  if (!S.sel) {
+    if (nextSpot) {
+      S.preview = nextSpot.pick.c.items[0].id;
+    } else if (nextLine) {
+      const want = nextLine;
+      hoverTimer = setTimeout(() => {
+        if (S.hover === want && !S.sel) { S.preview = want; scheduleRender(); }
+      }, 80);
+    }
+    if (!labelsTimer && !S.labelsFaint) {
+      labelsTimer = setTimeout(() => { labelsTimer = 0; S.labelsFaint = true; scheduleRender(); }, 150);
+    }
+  }
+  scheduleRender();
+}
+function clearHover() {
+  clearTimeout(switchTimer);
+  switchTimer = 0;
+  clearTimeout(hoverTimer);
+  clearTimeout(labelsTimer);
+  labelsTimer = 0;
+  lastPick = null;
+  if (S.hover || S.hoverSpot || S.labelsFaint) {
+    S.hover = null;
+    S.hoverSpot = null;
+    S.labelsFaint = false;
+    scheduleRender();
+  }
+}
 function applyVB() {
   VB.x = clamp(VB.x, 0, 100 - VB.w);
   VB.y = clamp(VB.y, 0, 100 - VB.w);
-  $('#map').setAttribute('viewBox', VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.w);
-  $('#rz').style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
+  const svg = $('#map');
+  if (svg && svg.setAttribute) svg.setAttribute('viewBox', VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.w);
+  const rz = $('#rz');
+  if (rz) rz.style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
+  cacheGeom();
 }
-function resetVB() { VB.x = 0; VB.y = 0; VB.w = 100; applyVB(); }
+function resetVB() { VB.x = 0; VB.y = 0; VB.w = 100; VB.target = 100; applyVB(); }
 function invRot(p) {
   if (!S.rot) return p;
   const a = (-S.rot) * Math.PI / 180;
@@ -224,24 +384,127 @@ function invRot(p) {
 function setRot(delta) {
   S.rot = ((S.rot + delta) % 360 + 360) % 360;
   try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ }
-  drawMap();
+  document.documentElement.style.setProperty('--rot', S.rot + 'deg');
+  setTimeout(cacheGeom, 220);
   if (location.hash === '#add') drawForm();
 }
-
 function drawMap() {
-  let h = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">';
-  h += base(S.map);
-  h += '<g class="focus"></g>';
-  h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
-  h += '<g class="mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
-  h += '<g class="plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
+  if (DEBUG) dbgTick('drawMap');
   const labs = labelsFor(S.map);
-  if (labs.length) h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
+  let h = '<g class="maproot map-in">';
+  h += base(S.map);
+  h += '<g class="focus"><circle class="ring" r="4.5"/></g>';
+  h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
+  h += '<g class="spots mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
+  h += '<g class="spots plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
+  h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
   h += '</g>';
   $('#map').innerHTML = h;
+  mapNodes.lines = $$('#map .ln');
+  mapNodes.spots = $$('#map .spot');
+  mapNodes.labels = $('#map .labels');
+  mapNodes.focus = $('#map .focus');
+  mapNodes.ring = mapNodes.focus ? mapNodes.focus.querySelector('circle') : null;
+  mapNodes.filterBar = $('#filterBar');
+  mapNodes.filterText = $('#filterText');
+  lnState.clear();
+  spotState.clear();
+  focusState = '';
+  labelState = '';
+  filterState = '';
   applyVB();
-  applyFilter();
-  paint();
+  render();
+}
+function render() {
+  if (DEBUG) dbgTick('render');
+  if (ptrPending) {
+    ptrPending = false;
+    processHover(ptrX, ptrY);
+  }
+  const lock = activeFilter();
+  const lockIds = lock ? new Set(lock.cluster.items.map(l => l.id)) : null;
+  const hs = S.hoverSpot;
+  const hoverCluster = hs ? spotCluster(hs.kind, hs.ci) : null;
+  const hoverIds = hoverCluster ? new Set(hoverCluster.items.map(l => l.id)) : null;
+  mapNodes.lines.forEach(g => {
+    const id = g.dataset.l;
+    const isPin = id === S.sel;
+    const isHover = id === S.hover;
+    const inLock = !!lockIds && lockIds.has(id);
+    const inHover = !!hoverIds && hoverIds.has(id);
+    let on = isHover, hot = false, dim = false, lockout = false;
+    if (lock) {
+      if (inLock) hot = true;
+      else { dim = true; lockout = true; }
+      on = isHover && inLock;
+    } else if (hs) {
+      hot = inHover;
+      dim = !inHover && !isPin;
+    }
+    const k = (on ? '1' : '0') + (isPin ? '1' : '0') + (hot ? '1' : '0') +
+      ((dim && !isPin) ? '1' : '0') + ((lockout && !isPin) ? '1' : '0');
+    if (lnState.get(id) === k) return;
+    lnState.set(id, k);
+    g.classList.toggle('on', on);
+    g.classList.toggle('pin', isPin);
+    g.classList.toggle('hot', hot);
+    g.classList.toggle('dim', dim && !isPin);
+    g.classList.toggle('lockout', lockout && !isPin);
+  });
+  mapNodes.spots.forEach(g => {
+    const kind = g.dataset.kind;
+    const ci = +g.dataset.ci;
+    const c = spotCluster(kind, ci);
+    const locked = !!lock && !!c && lock.cluster === c;
+    const hov = !!hs && hs.kind === kind && hs.ci === ci;
+    const k = (locked ? '1' : '0') + (hov ? '1' : '0') +
+      ((!!lock && !locked) ? '1' : '0') +
+      ((!!lock && !locked) ? '1' : '0');
+    if (spotState.get(kind + ci) === k) return;
+    spotState.set(kind + ci, k);
+    g.classList.toggle('sel', locked);
+    g.classList.toggle('hov', hov);
+    g.classList.toggle('dim', !!lock && !locked);
+    g.classList.toggle('lockout', !!lock && !locked);
+  });
+  const fg = mapNodes.focus || $('#map .focus');
+  if (fg) {
+    const pin = S.sel ? byId.get(S.sel) : null;
+    const fk = pin ? pin.id : '';
+    if (focusState !== fk) {
+      focusState = fk;
+      fg.classList.toggle('on', !!pin);
+      if (pin && mapNodes.ring) {
+        const r = MAPS[S.map].ring || 4.5;
+        mapNodes.ring.setAttribute('cx', pin.to[0]);
+        mapNodes.ring.setAttribute('cy', pin.to[1]);
+        mapNodes.ring.setAttribute('r', r);
+      }
+    }
+  }
+  const labs = mapNodes.labels || $('#map .labels');
+  if (labs) {
+    const lk = (!!S.sel || !!S.labelsFaint) ? '1' : '0';
+    if (labelState !== lk) {
+      labelState = lk;
+      labs.classList.toggle('faint', lk === '1');
+    }
+  }
+  const fb = mapNodes.filterBar || $('#filterBar');
+  if (fb) {
+    const lockKey = lock ? lock.kind + ':' + lock.id + ':' + lock.cluster.items.length : '';
+    if (filterState !== lockKey) {
+      filterState = lockKey;
+      fb.hidden = !lock;
+      if (lock) {
+        const n = lock.cluster.items.length;
+        const text = $('#filterText');
+        if (text) text.textContent = n + ' lineup' + (n === 1 ? '' : 's') +
+          (lock.kind === 'plant' ? ' landing here' : ' throwing from here');
+      }
+    }
+  }
+  drawShot();
 }
 
 /* =====================================================================
@@ -274,8 +537,8 @@ function metaHtml(l) {
   return '<div class="stancebadges">' + badges + '</div>' +
     '<span class="grow"></span>' +
     (OWNER
-      ? '<button class="btn sm" data-edit>Edit</button>' +
-        '<button class="btn sm ghost" data-del>Delete</button>'
+      ? '<button class="btn sm ghost icon" data-edit aria-label="Edit lineup" title="Edit"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 13l.6-2.6L10.9 3a1.4 1.4 0 0 1 2 2l-7.3 7.3L3 13Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>' +
+        '<button class="btn sm ghost icon" data-del aria-label="Delete lineup" title="Delete"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 4.5h9M6 4.5V3h4v1.5M5 4.5l.5 8h5l.5-8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
       : '');
 }
 function drawShot() {
@@ -286,25 +549,33 @@ function drawShot() {
   shotKey = key;
   const cv = $('#shotCv'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
   const dsc = $('#shotDesc');
+  const pmeta = $('#pmeta');
+  if (pmeta) pmeta.dataset.id = l ? l.id : '';
   if (!l) {
     cv.hidden = true;
     mk.hidden = true;
     tm.hidden = true;
     dsc.hidden = true;
     empty.hidden = false;
+    const skel = $('#shotSkel');
+    if (skel) skel.hidden = true;
     $('#detailBar').hidden = true;
     lastPanel = { src: '', w: 0, h: 0, rev: 0 };
     lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
     empty.innerHTML = VIS.length
-      ? '<div><b>Hover a line</b> on the map to see its reference shot.</div>'
+      ? '<div><b>Hover a line or spot</b> to see its reference shot.</div>'
       : '<div><b>No lineups on ' + esc(MAPS[S.map].name) + ' yet.</b><br><br><button class="btn primary sm" data-add>+ Add one</button></div>';
     $('#pmeta').innerHTML = '';
     return;
   }
   empty.hidden = true;
   mk.hidden = false;
-  mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
-  mk.innerHTML = marksSvg(l.marks, l.ar);
+  const mkey = l.id + '|' + l.ar + '|' + (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';');
+  if (mkKey !== mkey) {
+    mkKey = mkey;
+    mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
+    mk.innerHTML = marksSvg(l.marks, l.ar);
+  }
   if (l.time != null) { tm.textContent = l.time + 's'; tm.hidden = false; }
   else tm.hidden = true;
   if (l.desc) { dsc.textContent = l.desc; dsc.hidden = false; }
@@ -317,19 +588,28 @@ function drawShot() {
 function drawPanelImage(l) {
   const box = $('#shotbox'), cv = $('#shotCv');
   const src = imgUrl(l);
-  if (!src) { cv.hidden = true; lastPanel.src = ''; return; }
+  if (!src) {
+    cv.hidden = true;
+    lastPanel.src = '';
+    const skel = $('#shotSkel');
+    if (skel) skel.hidden = true;
+    return;
+  }
   const cw = box.clientWidth, ch = box.clientHeight;
   if (!cw || !ch) return;
   const rev = l.rev || 0;
   if (lastPanel.src === src && lastPanel.w === cw && lastPanel.h === ch && lastPanel.rev === rev) return;
   const token = ++panelToken;
   cv.hidden = false;
+  const skel = $('#shotSkel');
+  if (skel) skel.hidden = false;
+  cv.classList.remove('on');
   getShotImg(src, img => {
     if (token !== panelToken) return;
-    if (!img) { cv.hidden = true; lastPanel.src = ''; return; }
-    if (!cv.getContext) { lastPanel.src = ''; return; }
+    if (!img) { cv.hidden = true; lastPanel.src = ''; if (skel) skel.hidden = true; return; }
+    if (!cv.getContext) { lastPanel.src = ''; if (skel) skel.hidden = true; return; }
     const ctx = cv.getContext('2d');
-    if (!ctx) { lastPanel.src = ''; return; }
+    if (!ctx) { lastPanel.src = ''; if (skel) skel.hidden = true; return; }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(ch * dpr));
     if (cv.width !== W) cv.width = W;
@@ -339,6 +619,8 @@ function drawPanelImage(l) {
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(img, Math.round((cw - dw) / 2 * dpr), Math.round((ch - dh) / 2 * dpr),
       Math.round(dw * dpr), Math.round(dh * dpr));
+    if (skel) skel.hidden = true;
+    cv.classList.add('on');
     lastPanel = { src, w: cw, h: ch, rev };
   });
 }
@@ -378,128 +660,35 @@ function drawDetail(l) {
     lastDetail = { src, u, v, w: cw, h: ch, rev };
   });
 }
-function focusSvg(l) {
-  const xy = 'x1="' + l.from[0] + '" y1="' + l.from[1] + '" x2="' + l.to[0] + '" y2="' + l.to[1] + '"';
-  const r = MAPS[S.map].ring || 4.5;
-  return '<circle class="ring on" cx="' + l.to[0] + '" cy="' + l.to[1] + '" r="' + r + '"/>' +
-    '<line class="focushalo" ' + xy + '/>';
-}
-function paint() {
-  const act = S.hover || S.sel;
-  $$('#map .ln').forEach(g => {
-    g.classList.toggle('on', g.dataset.l === act);
-    g.classList.toggle('pin', g.dataset.l === S.sel);
-  });
-  const fg = $('#map .focus');
-  if (fg) {
-    const id = S.sel || S.hover;
-    const fl = id ? byId.get(id) : null;
-    const want = fl ? id : '';
-    if (fg.dataset.for !== want) {
-      fg.dataset.for = want;
-      fg.innerHTML = fl ? focusSvg(fl) : '';
-    }
-  }
-  $$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover));
-}
 function spotCluster(kind, ci) {
   return (kind === 'plant' ? plantCache : mollyCache)[ci] || null;
 }
-function applyFilter() {
-  const a = activeFilter();
-  const hot = a ? new Set(a.cluster.items.map(l => l.id)) : null;
-  const locked = !!a && !!a.clicked;
-  $$('#map .ln').forEach(g => {
-    const isPin = g.dataset.l === S.sel;
-    const on = !!hot && hot.has(g.dataset.l);
-    g.classList.toggle('hot', on);
-    g.classList.toggle('dim', !!hot && !on && !isPin);
-    g.classList.toggle('hide', !!hot && !on && locked && !isPin);
-  });
-  $$('#map .spot').forEach(g => {
-    const kind = g.dataset.kind;
-    const c = spotCluster(kind, +g.dataset.ci);
-    const sel = !!a && !!c && a.kind === kind && c === a.cluster;
-    g.classList.toggle('sel', sel);
-    g.classList.toggle('dim', !!a && !sel && locked);
-  });
-  const fb = $('#filterBar');
-  fb.hidden = !a;
-  if (a) {
-    const n = a.cluster.items.length;
-    $('#filterText').textContent = n + ' lineup' + (n === 1 ? '' : 's') +
-      (a.kind === 'plant' ? ' landing here' : ' throwing from here');
-  }
-}
-function spotEnter(kind, ci) {
-  if (S.labelMode) return;
-  if (S.filter && S.filter.clicked) return; /* keep a clicked endpoint filter until Show all or another click */
-  clearTimeout(hoverTimer);
-  const c = spotCluster(kind, ci);
-  if (!c) return;
-  const id = c.items[0].id;
-  const same = S.filter && S.filter.kind === kind && S.filter.id === id;
-  if (!same) S.filter = { kind, id, clicked: false };
-  if (!S.sel && !c.items.some(l => l.id === S.preview)) S.preview = id;
-  applyFilter();
-  drawShot();
-}
-function toggleSpot(kind, ci) {
-  if (S.labelMode) return;
-  clearTimeout(hoverTimer);
-  const c = spotCluster(kind, ci);
-  if (!c) return;
-  const id = c.items[0].id;
-  const same = S.filter && S.filter.kind === kind && S.filter.id === id;
-  if (same) {
-    if (S.filter.clicked) S.filter = null;
-    else S.filter.clicked = true;
-  } else {
-    S.filter = { kind, id, clicked: true };
-  }
-  if (S.filter) {
-    const connected = c.items.some(l => l.id === S.sel);
-    if (!connected) { S.sel = null; S.preview = id; }
-    else if (S.sel) S.preview = S.sel;
-  }
-  applyFilter();
-  paint();
-  drawShot();
-  drawHeader();
-  hideHint();
-}
 function clearFilter() {
   if (!S.filter) return;
-  clearTimeout(hoverTimer);
   S.filter = null;
-  applyFilter();
-  drawShot();
-  drawHeader();
+  scheduleRender();
+  hideHint();
 }
-function hover(id) {
-  if (S.labelMode) return;
-  const a = activeFilter();
-  if (a && !a.cluster.items.some(l => l.id === id)) {
+function lockSpot(p) {
+  if (!p || !p.c) return;
+  const c = p.c, kind = p.kind2, first = c.items[0].id;
+  const same = S.filter && S.filter.kind === kind && S.filter.id === first;
+  if (same) {
     S.filter = null;
-    applyFilter();
+  } else {
+    S.filter = { kind, id: first, clicked: true };
+    if (!c.items.some(l => l.id === S.sel)) { S.sel = null; S.preview = first; }
+    else if (S.sel) S.preview = S.sel;
   }
-  S.hover = id || null;
-  const pinned = !!S.sel;
-  clearTimeout(hoverTimer);
-  if (id && !pinned) {
-    const want = id;
-    hoverTimer = setTimeout(() => {
-      if (S.hover === want && !S.sel) { S.preview = want; drawShot(); }
-    }, 80);
-  }
-  paint();
+  scheduleRender();
+  hideHint();
 }
 function select(id) {
   clearTimeout(hoverTimer);
   S.sel = id || null;
   if (id) S.preview = id;
-  paint();
-  drawShot();
+  scheduleRender();
+  hideHint();
 }
 function drawHeader() {
   $('#count').textContent = VIS.length ? VIS.length + ' lineup' + (VIS.length === 1 ? '' : 's') : '';
@@ -512,6 +701,7 @@ function drawHeader() {
   $('#saveBtn').classList.toggle('dirty', dirty);
 }
 function renderAll() {
+  if (DEBUG) dbgTick('renderAll');
   sync();
   drawMap();
   drawShot();
@@ -526,21 +716,36 @@ function buildMaps() {
   $('#fMap').innerHTML = opts;
   $('#mapStrip').innerHTML = Object.keys(MAPS).map(id =>
     '<button data-map="' + id + '" aria-pressed="false">' + esc(MAPS[id].name) + '</button>'
-  ).join('');
+  ).join('') + '<span class="map-ind" id="mapInd" hidden></span>';
 }
 function syncMapStrip() {
+  let act = null;
   $$('#mapStrip [data-map]').forEach(b => {
     const on = b.dataset.map === S.map;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
+    if (on) act = b;
   });
+  const ind = $('#mapInd');
+  if (ind && act) {
+    ind.hidden = false;
+    ind.style.width = act.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + act.offsetLeft + 'px)';
+  } else if (ind) ind.hidden = true;
 }
 function setMap(id) {
   if (!MAPS[id] || id === S.map) return;
   S.map = id;
-  S.hover = null; S.sel = null; S.preview = null;
+  S.hover = null; S.hoverSpot = null; S.labelsFaint = false;
+  S.sel = null; S.preview = null;
   S.filter = null; S.selLabel = null;
   resetVB();
+  clearHover();
+  const box = $('#mapbox');
+  if (box) {
+    box.classList.add('map-switch');
+    setTimeout(() => box.classList.remove('map-switch'), 260);
+  }
   renderAll();
   preload();
   try { localStorage.setItem('bs_map', id); } catch (e) { /* ignore */ }
@@ -602,6 +807,8 @@ function toggleLabels(force) {
   S.labelMode = force === undefined ? !S.labelMode : !!force;
   if (!S.labelMode) S.selLabel = null;
   S.hover = null;
+  S.hoverSpot = null;
+  S.labelsFaint = false;
   S.sel = null;
   if (S.labelMode) S.filter = null;
   drawMap();
@@ -903,6 +1110,8 @@ async function saveForm() {
     S.preview = rec.id;
     S.sel = rec.id;
     S.hover = null;
+    S.hoverSpot = null;
+    S.labelsFaint = false;
     S.filter = null;
     clearDraft();
     location.hash = '';
@@ -1256,6 +1465,8 @@ async function removeLineup(l) {
   if (S.preview === l.id) S.preview = null;
   if (S.sel === l.id) S.sel = null;
   if (S.hover === l.id) S.hover = null;
+  if (S.hoverSpot) S.hoverSpot = null;
+  S.labelsFaint = false;
   setDirty(true);
   renderAll();
   preload();
@@ -1296,6 +1507,7 @@ function restoreMap() {
     if ([0, 90, 180, 270].includes(r)) S.rot = r;
     if (localStorage.getItem('bs_hint') === 'off') $('#hint').classList.add('off');
   } catch (e) { /* ignore */ }
+  document.documentElement.style.setProperty('--rot', S.rot + 'deg');
 }
 function hideHint() {
   $('#hint').classList.add('off');
@@ -1334,6 +1546,9 @@ function setOwner(v, silent) {
     S.selLabel = null;
     S.filter = null;
     S.sel = null;
+    S.hover = null;
+    S.hoverSpot = null;
+    S.labelsFaint = false;
     closeGh();
     if (location.hash === '#add') location.hash = '';
   }
@@ -1484,58 +1699,81 @@ function bindUI() {
     if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); setOwner(!OWNER); }
   });
 
-  /* map pan / zoom / click */
+  /* map: ONE pointer pipeline; DOM writes only in a rAF */
   const svg = $('#map');
+  const mapbox = $('#mapbox');
   let drag = null;
-  svg.addEventListener('pointerover', e => {
-    const ln = e.target.closest('[data-l]');
-    if (ln) { if (S.hover !== ln.dataset.l) hover(ln.dataset.l); return; }
-    const sp = e.target.closest('[data-kind]');
-    if (sp) spotEnter(sp.dataset.kind, +sp.dataset.ci);
-  });
-  svg.addEventListener('pointerout', e => {
-    const ln = e.target.closest('[data-l]');
-    if (!ln) return;
-    const to = e.relatedTarget;
-    if (to && to.closest && to.closest('[data-l]')) return;
-    if (S.hover === ln.dataset.l) hover(null);
-  });
-  svg.addEventListener('wheel', e => {
-    e.preventDefault();
-    const p = mapPoint(svg, e);
-    const f = e.deltaY < 0 ? 0.85 : 1 / 0.85;
-    const nw = clamp(VB.w * f, 12.5, 100);
+  let panPending = false, panNext = null;
+  let zoomPending = false, zoomAnchor = [50, 50];
+
+  function stepZoom() {
+    const target = VB.target || 100;
+    const d = target - VB.w;
+    if (Math.abs(d) < 0.06) { VB.w = target; applyVB(); zoomPending = false; return; }
+    const nw = VB.w + d * 0.38;
     const k = nw / VB.w;
-    VB.x = p[0] - (p[0] - VB.x) * k;
-    VB.y = p[1] - (p[1] - VB.y) * k;
+    VB.x = zoomAnchor[0] - (zoomAnchor[0] - VB.x) * k;
+    VB.y = zoomAnchor[1] - (zoomAnchor[1] - VB.y) * k;
     VB.w = nw;
     applyVB();
+    requestAnimationFrame(stepZoom);
+  }
+  function zoomAt(point, factor) {
+    zoomAnchor = point || [50, 50];
+    VB.target = clamp((VB.target || VB.w) * factor, 12.5, 100);
+    if (!zoomPending) { zoomPending = true; requestAnimationFrame(stepZoom); }
+  }
+
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(mapPoint(svg, e), e.deltaY < 0 ? 0.84 : 1 / 0.84);
   }, { passive: false });
+  svg.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(mapPoint(svg, e), 0.65); });
+  svg.addEventListener('pointerleave', () => { pointerActive = false; ptrPending = false; if (!drag) clearHover(); });
+  svg.addEventListener('pointermove', e => {
+    if (DEBUG) dbgPointer();
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 3) { drag.moved = true; clearHover(); }
+      if (drag.moved) {
+        panNext = { x: drag.vx - dx * drag.u, y: drag.vy - dy * drag.u };
+        if (!panPending) {
+          panPending = true;
+          requestAnimationFrame(() => {
+            panPending = false;
+            if (!panNext) return;
+            VB.x = panNext.x;
+            VB.y = panNext.y;
+            panNext = null;
+            applyVB();
+          });
+        }
+        return;
+      }
+    }
+    pointerActive = true;
+    if (S.labelMode) return;
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    ptrX = e.clientX;
+    ptrY = e.clientY;
+    ptrPending = true;
+    scheduleRender();
+  });
   svg.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, vx: VB.x, vy: VB.y, u: VB.w / Math.max(1, svg.clientWidth), moved: false, el: e.target };
-    svg.setPointerCapture(e.pointerId);
-    $('#mapbox').classList.add('drag');
-  });
-  svg.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 3) drag.moved = true;
-    if (drag.moved) {
-      VB.x = drag.vx - dx * drag.u;
-      VB.y = drag.vy - dy * drag.u;
-      applyVB();
-    }
+    try { svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    mapbox.classList.add('drag');
   });
   svg.addEventListener('pointerup', e => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    $('#mapbox').classList.remove('drag');
-    if (d.moved) return;
+    mapbox.classList.remove('drag');
+    if (d.moved) { lastPick = null; return; }
     hideHint();
     if (S.labelMode) {
-      const lb = d.el.closest('[data-lb]');
+      const lb = d.el && d.el.closest ? d.el.closest('[data-lb]') : null;
       if (lb) {
         S.selLabel = lb.dataset.lb;
         applyLabelSel();
@@ -1545,31 +1783,22 @@ function bindUI() {
       }
       return;
     }
-    const f = d.el.closest('[data-kind]');
-    if (f) { toggleSpot(f.dataset.kind, +f.dataset.ci); return; }
-    const g = d.el.closest('[data-l]');
-    if (g) { select(g.dataset.l); return; }
-    S.sel = null;
-    clearFilter();
-    paint();
+    const pick = pickAt(e.clientX, e.clientY);
+    if (!pick) { if (S.sel) select(null); return; }
+    if (pick.kind === 'spot') lockSpot(pick);
+    else select(pick.id);
   });
-  svg.addEventListener('pointercancel', () => { drag = null; $('#mapbox').classList.remove('drag'); });
+  svg.addEventListener('pointercancel', () => { drag = null; mapbox.classList.remove('drag'); });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => cacheGeom()).observe(mapbox);
+  }
+  svg.addEventListener('transitionend', e => {
+    if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) cacheGeom();
+  });
 
-  $('#zi').addEventListener('click', () => {
-    const nw = clamp(VB.w * 0.7, 12.5, 100), k = nw / VB.w;
-    VB.x = 50 - (50 - VB.x) * k;
-    VB.y = 50 - (50 - VB.y) * k;
-    VB.w = nw;
-    applyVB();
-  });
-  $('#zo').addEventListener('click', () => {
-    const nw = clamp(VB.w / 0.7, 12.5, 100), k = nw / VB.w;
-    VB.x = 50 - (50 - VB.x) * k;
-    VB.y = 50 - (50 - VB.y) * k;
-    VB.w = nw;
-    applyVB();
-  });
-  $('#rz').addEventListener('click', resetVB);
+  $('#zi').addEventListener('click', () => zoomAt([50, 50], 0.7));
+  $('#zo').addEventListener('click', () => zoomAt([50, 50], 1 / 0.7));
+  $('#rz').addEventListener('click', () => { VB.target = 100; resetVB(); });
   $('#rotL').addEventListener('click', () => setRot(-90));
   $('#rotR').addEventListener('click', () => setRot(90));
 
@@ -1606,7 +1835,7 @@ function bindUI() {
       if (delArm !== l.id) {
         delArm = l.id;
         del.textContent = 'Confirm';
-        del.classList.add('on');
+        del.classList.add('on', 'confirm');
         clearTimeout(delTimer);
         delTimer = setTimeout(() => { delArm = null; drawShot(); }, 3000);
       } else {
@@ -1663,15 +1892,74 @@ function bindUI() {
   $('#fSave').addEventListener('click', saveForm);
 
   window.addEventListener('hashchange', route);
+  function isTyping(t) {
+    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  function openHelp() { $('#helpDlg').hidden = false; }
+  function closeHelp() { $('#helpDlg').hidden = true; }
+  function buildMapList(q) {
+    const s = (q || '').toLowerCase();
+    $('#mapList').innerHTML = Object.keys(MAPS)
+      .filter(id => !s || MAPS[id].name.toLowerCase().includes(s) || id.includes(s))
+      .map(id => '<button class="map-item' + (id === S.map ? ' on' : '') + '" data-map="' + id + '">' + esc(MAPS[id].name) + '</button>')
+      .join('');
+  }
+  function openMapDlg() {
+    $('#mapDlg').hidden = false;
+    $('#mapSearch').value = '';
+    buildMapList('');
+    $('#mapSearch').focus();
+  }
+  function closeMapDlg() { $('#mapDlg').hidden = true; }
+  $('#helpClose').addEventListener('click', closeHelp);
+  $('#mapClose').addEventListener('click', closeMapDlg);
+  $('#mapSearch').addEventListener('input', e => buildMapList(e.target.value));
+  $('#mapList').addEventListener('click', e => {
+    const b = e.target.closest('[data-map]');
+    if (!b) return;
+    setMap(b.dataset.map);
+    closeMapDlg();
+  });
+  $('#mapSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const b = $('#mapList .map-item');
+    if (b) { setMap(b.dataset.map); closeMapDlg(); }
+  });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (!$('#ghDlg').hidden) { closeGh(); return; }
-    if (!$('#lb').hidden) { $('#lb').hidden = true; return; }
-    if (!$('#menuPop').hidden) { closeMenu(); return; }
-    if (S.labelMode) { toggleLabels(false); return; }
-    if (S.filter) { clearFilter(); return; }
-    if (S.sel) { S.sel = null; paint(); return; }
-    if (location.hash === '#add') { location.hash = ''; }
+    if (e.key === 'Escape') {
+      if (!$('#helpDlg').hidden) { closeHelp(); return; }
+      if (!$('#mapDlg').hidden) { closeMapDlg(); return; }
+      if (!$('#ghDlg').hidden) { closeGh(); return; }
+      if (!$('#lb').hidden) { $('#lb').hidden = true; return; }
+      if (!$('#menuPop').hidden) { closeMenu(); return; }
+      if (S.labelMode) { toggleLabels(false); return; }
+      if (S.sel) { select(null); return; }
+      if (S.filter) { clearFilter(); return; }
+      if (location.hash === '#add') { location.hash = ''; }
+      return;
+    }
+    if (isTyping(e.target)) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openMapDlg(); return; }
+    if (e.key === '?') { e.preventDefault(); openHelp(); return; }
+    if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setRot(90); } return; }
+    if (location.hash === '#add') return;
+    if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const ids = Object.keys(MAPS);
+      const id = ids[+e.key - 1];
+      if (id) { e.preventDefault(); setMap(id); }
+      return;
+    }
+    if (S.labelMode) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const list = shownList();
+      if (!list.length) return;
+      e.preventDefault();
+      const cur = S.sel || S.preview;
+      let i = list.findIndex(l => l.id === cur);
+      if (i < 0) i = 0;
+      i = (i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+      select(list[i].id);
+    }
   });
 }
 
@@ -1685,6 +1973,7 @@ function bindUI() {
   bindUI();
   applyOwnerUI();
   ghLoad();
+  dbgStart();
   renderFStance();
   drawForm();
   renderFShot();
@@ -1692,6 +1981,23 @@ function bindUI() {
   await load();
   try { siteHandle = await metaGet('dir'); } catch (e) { /* no stored folder */ }
   if (memoryOnly) toast('Browser storage is unavailable — lineups will not persist.', true);
+  if (DEBUG) {
+    const n = Math.min(600, Math.max(0, +(new URLSearchParams(location.search).get('stress') || 0)));
+    if (n) {
+      const stances = ['walk', 'jump', 'crouch'];
+      for (let i = 0; i < n; i++) {
+        addRecord({
+          id: uid('l'), map: S.map, stance: stances[i % 3],
+          from: [8 + Math.random() * 84, 8 + Math.random() * 84],
+          to: [8 + Math.random() * 84, 8 + Math.random() * 84],
+          time: null, desc: '', created: Date.now() + i, ar: 0.5625,
+          marks: [], src: null, blob: null
+        });
+      }
+      sortLineups();
+      toast('Debug stress: ' + n + ' synthetic lineups (in memory only).');
+    }
+  }
   setDirty(dirty);
   route();
   renderAll();

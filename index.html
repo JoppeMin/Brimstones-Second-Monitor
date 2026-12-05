@@ -7,10 +7,12 @@
 <meta name="theme-color" content="#0a0e12">
 <title>Brimstone Lineups</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/engine.css">
 </head>
 <body>
 <header class="top">
   <div class="brand"><span id="brandIc"></span><b>Brimstone</b><span class="mut">Lineups</span></div>
+  <nav class="maps" id="mapStrip" aria-label="Maps"></nav>
   <div class="sp"></div>
   <span id="count" class="count"></span>
   <button id="addBtn" class="btn primary owner-only" hidden>+ Add lineup</button>
@@ -42,7 +44,6 @@
     </div>
   </div>
 </header>
-<nav class="maps" id="mapStrip" aria-label="Maps"></nav>
 
 <main id="app">
   <section class="stage">
@@ -63,11 +64,11 @@
         <button class="btn sm" id="labelDone">Done</button>
       </div>
       <div class="tools">
-        <button id="rotL" aria-label="Rotate map left" title="Rotate 90° left">↺</button>
-        <button id="rotR" aria-label="Rotate map right" title="Rotate 90° right">↻</button>
-        <button id="zo" aria-label="Zoom out">−</button>
-        <button id="zi" aria-label="Zoom in">+</button>
-        <button id="rz">Reset</button>
+        <button id="rotL" aria-label="Rotate map left" title="Rotate 90° left"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 1 1.4 3.4M3 4.4V8h3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="rotR" aria-label="Rotate map right" title="Rotate 90° right"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M12.8 8a4.8 4.8 0 1 0-1.4 3.4M13 4.4V8H9.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="zo" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button id="zi" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button id="rz" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2M8 12.4v2M1.6 8h2M12.4 8h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
       </div>
       <div class="hint" id="hint">Hover a line or spot · click to pin · drag to pan</div>
     </div>
@@ -75,13 +76,14 @@
   <aside class="panel">
     <div class="shotbox" id="shotbox">
       <canvas id="shotCv" aria-label="Reference screenshot" hidden></canvas>
+      <div id="shotSkel" class="shot-skeleton" hidden aria-hidden="true"></div>
       <svg id="shotMk" aria-hidden="true"></svg>
       <div id="shotTime" class="timebadge" hidden></div>
       <div id="shotEmpty" class="empty"></div>
     </div>
     <div class="desc" id="shotDesc" hidden></div>
     <div class="detailbar" id="detailBar" hidden>
-      <div class="detail" id="detail"><canvas id="detailCv"></canvas></div>
+      <div class="detail" id="detail"><canvas id="detailCv"></canvas><span class="reticle" aria-hidden="true"></span><span class="zoomtag">10×</span></div>
     </div>
     <div class="pmeta" id="pmeta"></div>
   </aside>
@@ -160,6 +162,27 @@
         <li>Set a short expiration, generate, then paste the token above. It is sent only to api.github.com.</li>
       </ol>
     </details>
+  </div>
+</div>
+<div id="dbg" hidden></div>
+<div class="dialog" id="helpDlg" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="dialog-box compact">
+    <div class="dialog-head"><h2 id="helpTitle">Keyboard</h2><button class="icobtn" id="helpClose" type="button" aria-label="Close">×</button></div>
+    <dl class="keys">
+      <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Switch map</dd></div>
+      <div><dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd></dt><dd>Go to map</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next lineup</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Rotate map</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Unpin lineup / close</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>This sheet</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="dialog" id="mapDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="dialog-box compact">
+    <div class="dialog-head"><h2 id="mapTitle">Go to map</h2><button class="icobtn" id="mapClose" type="button" aria-label="Close">×</button></div>
+    <input id="mapSearch" placeholder="Search maps…" autocomplete="off" aria-label="Search maps">
+    <div id="mapList" class="map-list"></div>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>

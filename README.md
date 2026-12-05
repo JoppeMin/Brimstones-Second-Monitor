@@ -29,6 +29,8 @@ The app is a static folder with native ES modules — no build step, no npm, no 
 - `js/data.js` — constants, `sanitize()`, `sanitizeLabel()`, `clusters()`
 - `js/storage.js` — IndexedDB storage
 - `js/publish.js` — GitHub Git Data API publishing
+- `js/debug.js` — dev-only overlay (`?debug=1`)
+- `css/engine.css` — interaction/engine overrides on top of the theme
 - `tests.html` — data tests; open <http://localhost:8000/tests.html>
 
 The CSP is strict: `script-src 'self'` and `style-src 'self'` (no inline code or styles). The only
@@ -66,6 +68,18 @@ static and only someone with write access to the repository can change it. See
 [Protecting the data](#protecting-the-data).
 
 ## Using it (everyone)
+
+- A slim top bar carries the segmented map selector; use the mouse or the keyboard: `1`–`9` switch
+  maps, `Ctrl/⌘+K` opens the map palette, `←/→` cycle visible lineups, `R` rotates, `Esc` unpins,
+  `?` opens the key sheet.
+- Hover a line to preview it; hover a spot to see its cluster. Hovering is transient: leave the map
+  and the map returns to its baseline, while the panel keeps the last preview.
+- Click a line to pin it (dashed/glow); the panel stays on it while you hover others.
+- Click a spot to lock its endpoint filter; unrelated lines fade. **Show all** unlocks.
+- Labels have a dark outline and are never recreated on hover; they fade only when a lineup is
+  pinned or after a short continuous hover.
+- Wheel zooms toward the cursor, drag pans, double-click zooms in; the toolbar has rotate, zoom and
+  reset. Rotation keeps labels upright.
 
 - **Map row** across the top — one click to switch maps.
 - **Hover a line** → that lineup's screenshot appears in the panel. **All labels fade to 5%** while
@@ -250,6 +264,11 @@ link and reminds you that GitHub Pages takes about a minute to redeploy.
   converts existing PNGs, rewrites the lineup srcs and marks the data dirty; Save to site writes the
   WebP and removes the old PNG.
 - Tests: `tests.html` covers `sanitize()`, `sanitizeLabel()` and `clusters()`.
+- Dev overlay: append `?debug=1` to see drawMap/renderAll/renders, SVG node count, pointer events/s,
+  long tasks and CLS. Add `&stress=300` to generate 300 synthetic lineups in memory for profiling
+  (never written to the DB). The overlay is absent and costs nothing without the query parameter.
+- The interaction engine keeps the map DOM persistent: hover/pin/lock/zoom/rotation only toggle
+  classes or attributes; the pointer is rAF-throttled and uses cached screen geometry.
 - Performance: each screenshot is decoded once into a small cache and drawn into the panel and
   reference-detail canvases, so hovering lineups doesn't re-decode a 1–2 MB PNG every time. The
   first 12 screenshots on a map are preloaded while the browser is idle.

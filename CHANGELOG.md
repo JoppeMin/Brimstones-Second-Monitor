@@ -1,5 +1,136 @@
 # Changelog
 
+## 2026-12-05 — Follow-up: Step 0 diagnosis (recorded before the engine rewrite)
+
+A real browser was not available in this environment, so these findings are from reading the exact
+code paths and from the new `?debug=1` instrumentation. The overlay is the reproduction tool for
+the remaining measurements (SVG nodes, pointer events/s, long tasks, CLS). No engine code had been
+changed when this section was written.
+
+- **a) CONFIRMED — hover filter is sticky.** `spotEnter()` set `S.filter = { kind, id, clicked:false }`
+  and had no leave path. `hover(line)` then did `if (a && !a.cluster.items.some(...)) S.filter = null`
+  before setting the line hover. Moving from a spot to an unrelated line silently removed the spot
+  filter; lines flipped between `hot`, `dim`, `hide` and baseline. Fix: hover is transient state,
+  lock is only created by a click.
+- **b) CONFIRMED — overlapping hit targets.** `.ln .hit` was `stroke-width:2.8` in viewBox units and
+  `.spot .hit` was `r=3.2`, also in viewBox units, so both grew with zoom. Spots are drawn after
+  lines, so their hit circles sat above the line hit strokes. Crossing a boundary fired
+  `pointerover`/`pointerout` pairs. Fix: no per-element hit strokes; one pointermove nearest-target
+  picker with screen-pixel radii and hysteresis.
+- **c) CONFIRMED — innerHTML rebuilds on state changes.** `drawMap()` assigned `$('#map').innerHTML`,
+  and it was called from `setRot()`, `setMap()`, `renderAll()`, `setStance()`, `setOwner()`,
+  `toggleLabels()`, `removeLabel()` and load paths. `hover` itself did not call it, but `renderAll`
+  can run while the cursor is stationary on the map (save, delete, owner toggle, data sync); new
+  nodes under the cursor emit synthetic pointer events, and CSS animations restart. Fix: persistent
+  layers; hover/pin/lock/zoom/rotation only class/attribute diffs.
+- **d) REJECTED for the same lineup; PARTIAL for edits.** `drawShot()` already had a string key and
+  returned early when the same lineup/stance/desc/marks were unchanged, and the duplicate
+  `drawPanelImage()` had been removed. It still rewrote `#shotMk` when the key changed (a save or
+  stance change), restarting the `.mk` pulse. Fix: key marker rendering only by lineup id + marks,
+  and soften the pulse floor to 35%.
+- **e) CONFIRMED — labels faded on any hover.** `paint()` did
+  `$$('#map .labels').forEach(g => g.classList.toggle('faint', !!S.hover))`, and
+  `.labels.faint .labtext{opacity:.05}` had no transition. 50% → 5% on the first hovered line.
+  Fix: dim only for a pinned lineup or after ~150 ms of continuous hover, 150 ms opacity
+  transition, floor ~18%.
+- **f) CONFIRMED — state changes popped.** `.ln.on .vis{stroke-width:.34;opacity:1}` and
+  `.ln.pin .vis` had no transition; `.ln.dim{opacity:.2}` likewise. Fix: opacity transitions only
+  (140–160 ms); stroke thickness no longer animates (vector-effect keeps it constant).
+- **g) PARTIAL — the stage layout is fixed; the labels were recreated and the anti-rotation was
+  markup-based.** `main` already had `grid-template-rows:minmax(0,1fr)` and `.stage` used
+  `container-type:size`, so the panel's description/detail bar toggling should not move the map. The
+  labels were rebuilt by `drawMap()` on map/data/rotation changes, and were counter-rotated with a
+  `transform="rotate(...)"` attribute. During hover only the faint class changed (opacity), not
+  position. Fix: a persistent label layer; map-coordinate positions; CSS counter-rotation; fixed
+  stage tracks and `contain:layout paint`. The overlay records layout-shift entries and
+  `getBoundingClientRect` probes for a real-browser confirmation.
+
+Overlay added in this step: `?debug=1` only. It is off by default and creates no observers, timers or
+DOM when the query parameter is absent.
+
+## 2026-12-05 — Follow-up: deterministic interaction engine + visual refresh
+
+### Engine
+- Persistent map layers: the map builds `base + focus + lines + spots + labels` once per map/data
+  change. Hover, pin, lock, zoom and rotation only toggle classes or attributes; `innerHTML` is not
+  used in any interaction path.
+- One pointer pipeline: a single `pointermove` stores the latest pointer and the render rAF does the
+  work. Nearest-target picking is computed in screen pixels from a cached `getScreenCTM()` geometry
+  (spots 14px, lines 8px, spots win), with an 80ms switch hysteresis. No per-element
+  `pointerenter/leave`, no `.ln .hit`/`.spot .hit` dependence, no per-event `getBoundingClientRect`.
+- One state (`hover`, `hoverSpot`, `sel`, `filter`, `preview`) and one `render()` derive. Lock >
+  pinned > hover spot > hover line. A spot hover is transient (no sticky filter); only a click
+  creates a lock. The panel preview is sticky; the panel is skipped when the preview id is
+  unchanged.
+- Labels live in a persistent layer; map-coordinate positions; CSS counter-rotation; dim only when
+  pinned or after 150ms of continuous hover (18% floor, 150ms opacity). The stage tracks are fixed
+  and the panel uses `contain`.
+- Rotation is a CSS transform on `.maproot` with `--rot`; no `drawMap`. Zoom/pan use cached geometry
+  and rAF interpolation; double-click zooms.
+- Markers are keyed by lineup id + marks, so the pulse does not restart for the same lineup; the
+  pulse floor is ~35%. Screenshot decoding keeps the 24-image LRU; the canvas fades in with a
+  skeleton.
+
+### Visual
+- New `css/app.css` theme (near-black blue surfaces, hairline borders, one orange accent, system-ui,
+  tabular numerals, 10/14/18px radii, 4/8px spacing, static shadows). `css/engine.css` holds the
+  engine-specific overrides (pixel line widths, 35% hover dim, soft pulse, map fade).
+- Top bar merged with the map strip: segmented map selector with a sliding `#mapInd` pill and edge
+  fade; count chip; owner actions. Inline SVG tool icons; solid toolbar.
+- Map: vector-effect non-scaling 2px lines with a wider glow on the active/pinned line, dash-flow on
+  the pinned line, molly circle / plant rounded diamond, count pill; labels with a dark outline.
+- Panel: framed screenshot, skeleton shimmer, 120ms fade, mono time chip, caption, detail reticle
+  and 10× tag, stance badges with dots, icon Edit/Delete buttons.
+- Keyboard: 1–9 maps, Ctrl/⌘+K map palette, arrows cycle visible lineups, R rotate, Esc unpin,
+  ? help sheet.
+
+### Measured (headless Chrome 158, 1440×900, static server)
+
+| Measure | Previous build (code-level) | This build (measured) |
+|---|---|---|
+| Spot hover | sticky `S.filter`; `hot`/`dim`/`hide` persisted; a line hover silently cleared it | transient hover; filter bar hidden; 3 hot / 15 dim on the 18-line Ascent |
+| Line after spot | filter cleared, states flipped | 1 line `.on`; 0 hot/dim; filter hidden |
+| Labels | faint on any hover at 5%, no transition | faint after 150ms or pinned; 18% floor; label rects unchanged; CLS 0.000 |
+| drawMap during hover | no direct call, but `renderAll`/`setRot`/`setOwner` rebuilt `#map` | drawMap 1 total; 0 during the 18s sweep; SVG nodes 2250 constant on the 300 stress |
+| Panel after hover | not measured | 6.9ms pointer → `#pmeta` mutation (one frame) |
+| Pan / zoom | not measured | 57 / 74 frames in the sampled pan/zoom windows (headless ≥60fps) |
+| Long tasks >50ms | not measured | 10 over the 18s 300-line sweep: 1 boot (68ms) + 9 sweep; max 68ms |
+| CLS | not measured | 0.000 |
+
+Stress mode: `?debug=1&stress=300` generates 300 synthetic lineups in memory (no DB write). On the
+Ascent + 300 stress the map had 315 lines, 607 spots and 2,250 SVG nodes.
+
+### Manual QA (measured where possible)
+
+1. Sweep across crossing lines/spots: **pass for flicker/state** (no sticky hot/dim; labels only
+   after 150ms; leaving restores baseline). **Partial for long tasks**: 9 sweep long tasks remained
+   (max 68ms), so the “zero >50ms” acceptance is **not fully met** in headless.
+2. Hover a spot then leave: **pass** — `.ln.on/hot/dim`, `.spot.hov` all returned to 0; filter hidden.
+3. Click a spot lock, hover outside: **pass** — filter bar stayed, 3 hot / 15 dim / 15 lockout,
+   Show all restored baseline. A line inside the locked cluster can still get `.on`.
+4. Pin a line, hover others: **pass** — pin stayed, panel preview stayed on the pinned id; Esc
+   unpinned.
+5. Rotate and zoom: **pass** — `--rot 90deg`, label text matrices stayed upright (`matrix(0,-1,1,0)`),
+   label group positions rotated, drawMap stayed 1, nodes unchanged.
+6. Switch maps rapidly: **pass** — Split 15 / Ascent 18, labels 4 each, drawMap incremented only on
+   the switch, no stale nodes.
+7. Reduced motion: CSS rules present (dash/pulse/shimmer/map fade off, opacity fades kept) but **not
+   exercised** with an emulated preference in this pass.
+
+### Unverified / known gaps
+
+- Zero long tasks at 300 lines: 9 sweep tasks (max 68ms) remain in headless; the real-GPU result is
+  not measured. The remaining cost is likely the 315 line-opacity transitions plus the 300-line
+  panel previews.
+- Real-device 60fps, real touch/pen hysteresis, and reduced-motion behavior were not measured.
+- Save to site, Publish to GitHub and the add/edit form were not re-tested in this round (unchanged).
+- The previous build’s before numbers are code-level, not a saved measured baseline.
+
+### Files changed for this follow-up
+`index.html`, `css/app.css`, `css/engine.css`, `js/app.js`, `js/debug.js`; `README.md`,
+`CHANGELOG.md`.
+
+
 ## 2026-12-05 — Phase 0, Phase 1, publish to GitHub
 
 ### Structure (Phase 0)
