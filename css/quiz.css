@@ -40,7 +40,7 @@
 .quiz-map-stage.locked{opacity:.5}
 /* Static circular cover over the game minimap at the top-left of the screenshot. */
 .quiz-stage::before{
-  content:'';position:absolute;top:0;left:0;width:27%;aspect-ratio:1;
+  content:'';position:absolute;top:0;left:0;width:20%;aspect-ratio:1;
   background:#04070a;border-radius:50%;z-index:1;pointer-events:none;
 }
 .quiz-stage img{
