@@ -29,6 +29,8 @@
 - The screenshot is shown **with no marks, arrows or labels**. The first click is the **reference
   point** (where the first red arrow would end). The map is the live map base with spots and labels,
   in the current rotation; the second click is **the target point** (where it lands).
+- The quiz screenshot now has static dark covers over both top corners: the game minimap at the
+  top-left and the requested top-right corner, so the minimap can’t be used to find the answer.
 - The reference point and target are revealed **only with the result** (or Reveal). Scoring is
   separate for the two surfaces: 9% of the image for the reference point, 6 map units for the target.
   Results show the round points and running session points; after five rounds, a session summary

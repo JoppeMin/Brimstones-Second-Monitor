@@ -38,11 +38,19 @@
 .quiz-stage.revealed,.quiz-map-stage.revealed{cursor:default}
 .quiz-stage.locked,.quiz-map-stage.locked{pointer-events:none}
 .quiz-map-stage.locked{opacity:.5}
+/* Static cover over the game minimap in the screenshot (top-left) plus the
+   requested top-right corner. */
+.quiz-stage::before,.quiz-stage::after{
+  content:'';position:absolute;top:0;width:27%;aspect-ratio:1;
+  background:#04070a;z-index:1;pointer-events:none;
+}
+.quiz-stage::before{left:0}
+.quiz-stage::after{right:0}
 .quiz-stage img{
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
   pointer-events:none;user-select:none;-webkit-user-drag:none;
 }
-.quiz-mk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.quiz-mk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
 .quiz-mk line{stroke-width:2;vector-effect:non-scaling-stroke;fill:none}
 .quiz-mk .red-arrow{stroke:#ff5a4a;stroke-width:2.4;opacity:.96}
 .quiz-map{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -50,7 +58,7 @@
 .quiz-map .spot{pointer-events:none}
 .quiz-map .labtext{font-size:2.2px}
 
-.quiz-pins{position:absolute;inset:0;pointer-events:none}
+.quiz-pins{position:absolute;inset:0;pointer-events:none;z-index:2}
 .quiz-pin{
   position:absolute;width:16px;height:16px;border-radius:50%;
   transform:translate(-50%,-50%);border:2px solid #fff;
