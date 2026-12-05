@@ -1,7 +1,8 @@
 /* Quiz mode — loaded on first activation only. The dialog, CSS, map and image
-   are created lazily. Two surfaces are used:
+   are created lazily. Three surfaces are used:
    - the screenshot: click the reference point (where the first red arrow ends)
-   - the map: click the target point (landing) */
+   - the map: click the starting point, then the end point; clicking again
+     after both retargets the pair, with a line drawn between them. */
 import { STANCE, esc } from './data.js';
 
 export const QUIZ_IMG_TOL = 0.09;
@@ -21,6 +22,12 @@ export function targetOf(l) {
   return { x: t[0], y: t[1] };
 }
 
+export function fromOf(l) {
+  const f = l && l.from;
+  if (!Array.isArray(f) || f.length !== 2 || !f.every(n => typeof n === 'number' && isFinite(n))) return null;
+  return { x: f[0], y: f[1] };
+}
+
 export function scoreImage(arrow, guess, tol = QUIZ_IMG_TOL) {
   if (!arrow || !guess) return { hit: false, d: Infinity };
   const d = Math.hypot(guess.x - arrow.x2, guess.y - arrow.y2);
@@ -34,7 +41,7 @@ export function scoreMap(target, guess, tol = QUIZ_MAP_TOL) {
 }
 
 export function pickQuiz(lineups, lastId = null, rng = Math.random) {
-  const list = (lineups || []).filter(l => arrowOf(l) && targetOf(l));
+  const list = (lineups || []).filter(l => arrowOf(l) && fromOf(l) && targetOf(l));
   if (!list.length) return null;
   let pool = list;
   if (list.length > 1 && lastId) {
@@ -84,7 +91,7 @@ function ensure() {
         <button class="icobtn" id="quizClose" type="button" aria-label="Close quiz">×</button>
       </div>
       <p class="quiz-prompt" id="quizPrompt">Click the reference point on the screenshot.</p>
-      <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 2 · reference point</span><span class="quiz-score" id="quizScore"></span></div>
+      <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 3 · reference point</span><span class="quiz-score" id="quizScore"></span></div>
       <div class="quiz-board">
         <div class="quiz-col">
           <div class="quiz-col-h">Screenshot <span>reference point</span></div>
@@ -95,9 +102,10 @@ function ensure() {
           </div>
         </div>
         <div class="quiz-col quiz-map-col">
-          <div class="quiz-col-h">Map <span>landing target</span></div>
+          <div class="quiz-col-h">Map <span>start / end</span></div>
           <div class="quiz-map-stage locked" id="quizMapStage">
             <svg class="quiz-map" id="quizMap" viewBox="0 0 100 100" aria-label="Map"></svg>
+            <svg class="quiz-map-lines" id="quizMapLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
             <div class="quiz-pins" id="quizMapPins" aria-hidden="true"></div>
           </div>
         </div>
@@ -124,6 +132,7 @@ function ensure() {
     imagePins: dialog.querySelector('#quizPins'),
     mapStage: dialog.querySelector('#quizMapStage'),
     map: dialog.querySelector('#quizMap'),
+    mapLines: dialog.querySelector('#quizMapLines'),
     mapPins: dialog.querySelector('#quizMapPins'),
     result: dialog.querySelector('#quizResult'),
     meta: dialog.querySelector('#quizMeta'),
@@ -156,6 +165,7 @@ function clear() {
   els.imageMk.innerHTML = '';
   els.imagePins.innerHTML = '';
   els.map.innerHTML = '';
+  els.mapLines.innerHTML = '';
   els.mapPins.innerHTML = '';
   Q = null;
   SESSION = null;
@@ -198,15 +208,25 @@ function paintImage() {
 function paintMap() {
   if (!Q) return;
   els.mapPins.innerHTML = '';
+  els.mapLines.innerHTML = '';
   const rot = Q.ctx.mapRot || 0;
-  if (Q.mapGuess) {
-    const p = rotPoint(Q.mapGuess.x, Q.mapGuess.y, rot);
-    const cls = 'user' + (Q.result ? (Q.result.map ? ' hit' : ' miss') : '');
-    pin(els.mapPins, p.x / 100, p.y / 100, cls, 'you');
+  const s = Q.mapStart ? rotPoint(Q.mapStart.x, Q.mapStart.y, rot) : null;
+  const e = Q.mapEnd ? rotPoint(Q.mapEnd.x, Q.mapEnd.y, rot) : null;
+  if (s && e) {
+    els.mapLines.insertAdjacentHTML('beforeend',
+      '<line class="user-line" x1="' + s.x.toFixed(2) + '" y1="' + s.y.toFixed(2) +
+      '" x2="' + e.x.toFixed(2) + '" y2="' + e.y.toFixed(2) + '"/>');
   }
-  if (Q.revealed && Q.target) {
-    const p = rotPoint(Q.target.x, Q.target.y, rot);
-    pin(els.mapPins, p.x / 100, p.y / 100, 'ref', 'target');
+  if (s) pin(els.mapPins, s.x / 100, s.y / 100, 'user start' + (Q.result ? (Q.result.start ? ' hit' : ' miss') : ''), 'your start');
+  if (e) pin(els.mapPins, e.x / 100, e.y / 100, 'user end' + (Q.result ? (Q.result.end ? ' hit' : ' miss') : ''), 'your end');
+  if (Q.revealed && Q.from && Q.to) {
+    const a = rotPoint(Q.from.x, Q.from.y, rot);
+    const b = rotPoint(Q.to.x, Q.to.y, rot);
+    els.mapLines.insertAdjacentHTML('beforeend',
+      '<line class="ref-line" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) +
+      '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '"/>');
+    pin(els.mapPins, a.x / 100, a.y / 100, 'ref start', 'start');
+    pin(els.mapPins, b.x / 100, b.y / 100, 'ref end', 'end');
   }
   els.mapStage.classList.toggle('revealed', !!Q.revealed);
 }
@@ -223,12 +243,13 @@ function start(ctx) {
   SESSION.round++;
   SESSION.ids.push(l.id);
   const arrow = arrowOf(l);
-  const target = targetOf(l);
-  Q = { ctx, current: l, arrow, target, step: 0, imageGuess: null, mapGuess: null, result: null, revealed: false, scored: false };
+  const from = fromOf(l);
+  const to = targetOf(l);
+  Q = { ctx, current: l, arrow, from, to, step: 0, imageGuess: null, mapStart: null, mapEnd: null, result: null, revealed: false, scored: false };
   els.mapName.textContent = ctx.mapName;
   els.round.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
   els.prompt.textContent = 'Click the reference point on the screenshot.';
-  els.step.textContent = '1 of 2 · reference point';
+  els.step.textContent = '1 of 3 · reference point';
   els.score.textContent = SESSION.score + ' pts';
   els.result.hidden = true;
   els.result.textContent = '';
@@ -240,6 +261,7 @@ function start(ctx) {
   els.next.textContent = 'Next';
   els.imagePins.innerHTML = '';
   els.mapPins.innerHTML = '';
+  els.mapLines.innerHTML = '';
   els.imageMk.innerHTML = '';
   els.imageStage.classList.remove('revealed', 'locked');
   els.mapStage.classList.remove('revealed');
@@ -271,7 +293,7 @@ function start(ctx) {
 }
 
 function onImageClick(e) {
-  if (!Q || Q.result || Q.revealed || Q.step !== 0) return;
+  if (!Q || Q.revealed || Q.step !== 0) return;
   const r = els.imageStage.getBoundingClientRect();
   if (!r.width || !r.height) return;
   Q.imageGuess = {
@@ -279,8 +301,8 @@ function onImageClick(e) {
     y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
   };
   Q.step = 1;
-  els.prompt.textContent = 'Now click the target point on the map.';
-  els.step.textContent = '2 of 2 · landing target';
+  els.prompt.textContent = 'Click the starting point on the map.';
+  els.step.textContent = '2 of 3 · start point';
   els.imageStage.classList.add('locked');
   els.mapStage.classList.remove('locked');
   paintImage();
@@ -288,16 +310,38 @@ function onImageClick(e) {
 }
 
 function onMapClick(e) {
-  if (!Q || Q.result || Q.revealed || Q.step !== 1) return;
+  if (!Q || Q.step === 0) return;
   const r = els.mapStage.getBoundingClientRect();
   if (!r.width || !r.height) return;
   const sx = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
   const sy = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
   const p = invRotPoint(sx, sy, Q.ctx.mapRot || 0);
-  Q.mapGuess = { x: Math.max(0, Math.min(100, p.x)), y: Math.max(0, Math.min(100, p.y)) };
+  const guess = { x: Math.max(0, Math.min(100, p.x)), y: Math.max(0, Math.min(100, p.y)) };
+  if (Q.step === 2) {
+    Q.mapEnd = guess;
+    Q.step = 3;
+    els.prompt.textContent = 'Answer locked. Click the map again to retarget.';
+    evaluate();
+    return;
+  }
+  /* step 1 (first start) or step 3 (retarget after a completed pair) */
+  Q.mapStart = guess;
+  Q.mapEnd = null;
+  Q.result = null;
+  Q.revealed = false;
   Q.step = 2;
-  els.prompt.textContent = 'Answer locked.';
-  evaluate();
+  els.prompt.textContent = 'Now click the end point on the map.';
+  els.step.textContent = '3 of 3 · end point';
+  els.result.hidden = true;
+  els.result.textContent = '';
+  els.result.className = 'quiz-result';
+  els.meta.hidden = true;
+  els.meta.innerHTML = '';
+  els.reveal.hidden = false;
+  els.reveal.textContent = 'Reveal';
+  els.next.textContent = 'Next';
+  paintImage();
+  paintMap();
 }
 
 function metaHtml(l, ctx) {
@@ -310,25 +354,30 @@ function metaHtml(l, ctx) {
 
 function showAnswer() {
   const r = Q.result;
+  const pts = (r.image ? 1 : 0) + (r.start ? 1 : 0) + (r.end ? 1 : 0);
   if (!Q.scored) {
     Q.scored = true;
-    Q.points = (r.image ? 1 : 0) + (r.map ? 1 : 0);
-    SESSION.score += Q.points;
+    Q.points = pts;
+    SESSION.score += pts;
+  } else if (Q.points !== pts) {
+    SESSION.score += pts - Q.points;
+    Q.points = pts;
   }
-  const pts = (r.image ? 1 : 0) + (r.map ? 1 : 0);
   els.reveal.hidden = true;
   els.next.textContent = 'Next lineup';
   els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · complete';
-  els.score.textContent = pts + ' / 2 · ' + SESSION.score + (SESSION.score === 1 ? ' pt' : ' pts');
+  els.score.textContent = pts + ' / 3 · ' + SESSION.score + (SESSION.score === 1 ? ' pt' : ' pts');
+  const hits = [], misses = [];
+  if (r.image) hits.push('reference point'); else misses.push('reference point');
+  if (r.start) hits.push('start'); else misses.push('start');
+  if (r.end) hits.push('end'); else misses.push('end');
   els.result.hidden = false;
-  els.result.className = 'quiz-result ' + ((r.image && r.map) ? 'good' : (r.image || r.map) ? 'close' : 'miss');
-  els.result.textContent = (r.image && r.map)
-    ? 'Reference point and landing both hit. Reference shown.'
-    : r.image
-      ? 'Reference point hit; landing missed. Reference shown.'
-      : r.map
-        ? 'Landing hit; reference point missed. Reference shown.'
-        : 'Missed both. Reference shown.';
+  els.result.className = 'quiz-result ' + (hits.length === 3 ? 'good' : hits.length ? 'close' : 'miss');
+  els.result.textContent = hits.length === 3
+    ? 'Reference point, start and end all hit. Reference shown.'
+    : hits.length
+      ? hits.join(' and ') + ' hit; ' + misses.join(' and ') + ' missed. Reference shown.'
+      : 'Missed all three. Reference shown.';
   els.meta.hidden = false;
   els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
   paintImage();
@@ -338,7 +387,8 @@ function showAnswer() {
 function evaluate() {
   Q.result = {
     image: scoreImage(Q.arrow, Q.imageGuess).hit,
-    map: scoreMap(Q.target, Q.mapGuess).hit
+    start: scoreMap(Q.from, Q.mapStart).hit,
+    end: scoreMap(Q.to, Q.mapEnd).hit
   };
   Q.revealed = true;
   showAnswer();
@@ -348,7 +398,8 @@ function reveal() {
   if (!Q || Q.result) return;
   Q.result = {
     image: scoreImage(Q.arrow, Q.imageGuess).hit,
-    map: scoreMap(Q.target, Q.mapGuess).hit
+    start: scoreMap(Q.from, Q.mapStart).hit,
+    end: scoreMap(Q.to, Q.mapEnd).hit
   };
   Q.revealed = true;
   showAnswer();
@@ -357,14 +408,15 @@ function reveal() {
 function finish() {
   if (!Q || !SESSION) return;
   SESSION.done = true;
+  const max = SESSION.total * 3;
   els.prompt.textContent = 'Session complete.';
   els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
-  els.score.textContent = SESSION.score + ' / ' + (SESSION.total * 2);
+  els.score.textContent = SESSION.score + ' / ' + max;
   els.result.hidden = false;
-  const pct = SESSION.total ? SESSION.score / (SESSION.total * 2) : 0;
+  const pct = max ? SESSION.score / max : 0;
   els.result.className = 'quiz-result ' + (pct >= .75 ? 'good' : pct >= .4 ? 'close' : 'miss');
   els.result.textContent = 'Session complete: ' + SESSION.score + ' of ' +
-    (SESSION.total * 2) + ' points over ' + SESSION.total + ' lineups.';
+    max + ' points over ' + SESSION.total + ' lineups.';
   els.meta.hidden = false;
   els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
   els.reveal.hidden = true;

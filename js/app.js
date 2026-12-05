@@ -1735,6 +1735,7 @@ let quizModPromise = null;
 async function openQuizMode() {
   const lineups = persistable(LINEUPS).filter(l =>
     l.map === S.map && (l.blob || l.src) &&
+    Array.isArray(l.from) && l.from.length === 2 && l.from.every(Number.isFinite) &&
     Array.isArray(l.to) && l.to.length === 2 && l.to.every(Number.isFinite) &&
     (l.marks || []).some(m => m.k === 'arrow'));
   if (!lineups.length) {
@@ -1743,8 +1744,6 @@ async function openQuizMode() {
   }
   const mapSvg = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">' +
     base(S.map) +
-    '<g class="spots mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>' +
-    '<g class="spots plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>' +
     '<g class="labels">' + labelsFor(S.map).map(labelHtml).join('') + '</g>' +
     '</g>';
   if (!quizModPromise) quizModPromise = import('./quiz.js');

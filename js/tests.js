@@ -1,5 +1,5 @@
 import { MAPS, MAP_ORIENTATION, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters, isSynthetic, persistable } from './data.js';
-import { arrowOf, scoreImage, scoreMap, targetOf, pickQuiz } from './quiz.js';
+import { arrowOf, fromOf, scoreImage, scoreMap, targetOf, pickQuiz } from './quiz.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -92,19 +92,23 @@ eq(MAP_ORIENTATION.bind, 0, 'orientation bind');
 eq(Object.keys(MAP_ORIENTATION).length, Object.keys(MAPS).length, 'orientation covers every map');
 eq(Object.keys(MAP_ORIENTATION).every(k => MAPS[k]), true, 'orientation keys are real maps');
 
-/* ---- quiz: screenshot arrow end + map target ---- */
+/* ---- quiz: screenshot arrow end + map start/end ---- */
 const qArrow = { x1: .2, y1: .3, x2: .7, y2: .6 };
+const qStart = { x: 20, y: 30 };
 const qTarget = { x: 70, y: 60 };
 eq(scoreImage(qArrow, { x: .71, y: .61 }, .05).hit, true, 'quiz image hit at reference point');
 eq(scoreImage(qArrow, { x: .2, y: .3 }, .05).hit, false, 'quiz image click at arrow start is a miss');
-eq(scoreMap(qTarget, { x: 71, y: 61 }, 5).hit, true, 'quiz map hit at target');
-eq(scoreMap(qTarget, { x: 40, y: 40 }, 5).hit, false, 'quiz map miss away from target');
-eq(targetOf({ to: [12, 34] }).x, 12, 'quiz target reads map coords');
-eq(targetOf({ to: [1] }), null, 'quiz rejects malformed target');
+eq(scoreMap(qStart, { x: 21, y: 31 }, 5).hit, true, 'quiz map start hit');
+eq(scoreMap(qTarget, { x: 71, y: 61 }, 5).hit, true, 'quiz map end hit');
+eq(scoreMap(qTarget, { x: 40, y: 40 }, 5).hit, false, 'quiz map miss away from end');
+eq(targetOf({ to: [12, 34] }).x, 12, 'quiz end reads map coords');
+eq(fromOf({ from: [12, 34] }).x, 12, 'quiz start reads map coords');
+eq(targetOf({ to: [1] }), null, 'quiz rejects malformed end');
+eq(fromOf({ from: [1] }), null, 'quiz rejects malformed start');
 eq(arrowOf({ marks: [{ k: 'line' }, { k: 'arrow', x1: .1, y1: .2, x2: .3, y2: .4 }] }).x1, .1, 'quiz uses the first arrow mark');
 const qMark = { k: 'arrow', ...qArrow };
-eq(pickQuiz([{ id: 'a', marks: [qMark], to: [70, 60] }, { id: 'b', marks: [] }], 'a', () => 0).id, 'a', 'quiz ignores lineups without arrow/target');
-eq(pickQuiz([{ id: 'a', marks: [qMark], to: [70, 60] }, { id: 'b', marks: [qMark], to: [10, 10] }], 'a', () => 0).id, 'b', 'quiz avoids repeating the last lineup');
+eq(pickQuiz([{ id: 'a', marks: [qMark], from: [20, 30], to: [70, 60] }, { id: 'b', marks: [] }], 'a', () => 0).id, 'a', 'quiz ignores lineups without arrow/start/end');
+eq(pickQuiz([{ id: 'a', marks: [qMark], from: [20, 30], to: [70, 60] }, { id: 'b', marks: [qMark], from: [10, 10], to: [40, 40] }], 'a', () => 0).id, 'b', 'quiz avoids repeating the last lineup');
 eq(pickQuiz([], null, () => 0), null, 'quiz handles no candidates');
 
 /* ---- summary ---- */

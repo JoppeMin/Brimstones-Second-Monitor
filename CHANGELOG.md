@@ -24,27 +24,31 @@
 ## 2026-12-05 — Quiz mode
 
 - New **Quiz** button next to Add lineup. A **session of up to five lineups** runs on the currently
-  active map: each round uses a random quiz-ready lineup (image, arrow mark, `to` target), with no
-  repeats in the session, round progress (`Round n / 5`) and a running score.
+  active map: each round uses a random quiz-ready lineup (image, arrow mark, `from` start, `to` end),
+  with no repeats in the session, round progress (`Round n / 5`) and a running score.
 - The screenshot is shown **with no marks, arrows or labels**. The first click is the **reference
-  point** (where the first red arrow would end). The map is the live map base with spots and labels,
-  in the current rotation; the second click is **the target point** (where it lands).
+  point** (where the first red arrow would end). The quiz map is the live map base with labels **but
+  its spots are hidden**; the player then clicks the **starting point** and the **end point**.
+- Clicking the map after both points are placed **retargets the pair**: the next click is a new start,
+  the one after a new end. A solid line connects the player’s start/end; the reference start/end and
+  dashed line are revealed with the result.
 - The quiz screenshot now has a static dark **circle** over the game minimap at the top-left, so the
   minimap can’t be used to find the answer. The top-right is left untouched.
-- The reference point and target are revealed **only with the result** (or Reveal). Scoring is
-  separate for the two surfaces: 9% of the image for the reference point, 6 map units for the target.
-  Results show the round points and running session points; after five rounds, a session summary
-  shows the total and offers **Play again**. **Done** closes and clears the image/map.
+- Scoring is 3 points per round: reference point (9% of the image), start and end (6 map units each).
+  A retarget replaces the round’s points instead of adding another round. The session total is up to
+  15 points.
+- Results show the round points (out of 3) and running session points; after up to five rounds, a
+  session summary shows the total and offers **Play again**. **Done** closes and clears the image/map.
 - Native `<dialog>` + `showModal()`; Escape closes. App hotkeys are suppressed while the dialog is
   open.
 - Contained by design: `js/quiz.js` is a dynamic import, `css/quiz.css` is linked on first open, the
   dialog DOM is created on first open, and only one screenshot is decoded at a time. The map markup
   is generated on demand from the active map. Synthetic stress lineups are excluded via
   `persistable()`.
-- Quiz tests added (`scoreImage`, `scoreMap`, `arrowOf`, `targetOf`, `pickQuiz`): **57/57** data
-  tests pass. Browser checks confirm the pre-answer image has **no arrow or pins**, the reference
-  appears only after the answer, Next advances 1/5 → 2/5, five rounds produce a session summary and
-  Play again resets to round 1, with no exceptions.
+- Quiz tests added (`scoreImage`, `scoreMap`, `fromOf`, `arrowOf`, `targetOf`, `pickQuiz`): **60/60**
+  data tests pass. Browser checks confirm the quiz map has **0 spots**, the image has no arrow, the
+  three clicks work, the solid player line and dashed reference line appear, and clicking again
+  retargets the start/end pair with no exceptions.
 - Fixed during verification: duplicate `#quizMap` id (the map-name span swallowed the SVG lookup)
   and the map `<image>` being parsed as an HTML `<img>`; the map markup is now parsed with
   `DOMParser` and imported as SVG.

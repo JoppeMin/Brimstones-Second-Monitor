@@ -95,11 +95,13 @@ static and only someone with write access to the repository can change it. See
   closing it clears the image and map. All 13 map switches, hover/pan/zoom and rotation measured
   0 long tasks; the quiz measured 0 long tasks and 0.0014 CLS after the fixed-height fix.
 - **Quiz** in the top bar starts a session of up to five lineups on the current map. Each round shows the
-  screenshot **with no marks or arrows**, plus the current map. Click the **reference point** on the
-  screenshot, then click the target point on the map (where it lands); the result reveals the
-  reference point and target. Round progress and a running score are shown, with a session summary
-  and **Play again** after the fifth lineup. The quiz module, dialog, CSS, map and screenshot are
-  loaded on first use only; synthetic stress lineups are excluded.
+  screenshot **with no marks or arrows**, plus the current map **without its spots**. Click the
+  **reference point** on the screenshot, then the **starting point** and **end point** on the map.
+  A line connects your two map points. After both are placed, click the map again to retarget the pair;
+  the reference start/end and line are revealed with the result. Round progress and a running score
+  (3 points per round) are shown, with a session summary and **Play again** after the last lineup.
+  The quiz module, dialog, CSS, map and screenshot are loaded on first use only; synthetic stress
+  lineups are excluded.
 - The spot preview follows the same 80ms hover intent as lines, so sweeping does not churn the panel.
 
 - **Map row** across the top — one click to switch maps.
