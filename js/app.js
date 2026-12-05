@@ -2,7 +2,7 @@ import { CONFIG, MAP_ORIENTATION, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clam
 import { dbAll, dbPut, dbDel, dbAllLabels, dbPutLabel, dbDelLabel, metaGet, metaSet, memoryOnly, markMemoryOnly } from './storage.js';
 import { publishToGitHub, linesSig } from './publish.js';
 import { Camera } from './camera.js';
-import { DEBUG, tick as dbgTick, pointerTick as dbgPointer, debugStart as dbgStart } from './debug.js';
+import { DEBUG, tick as dbgTick, pointerTick as dbgPointer, debugStart as dbgStart, renderTime as dbgRender } from './debug.js';
 const SELFTEST = DEBUG && new URLSearchParams(location.search).get('selftest') === '1';
 
 (function () {
@@ -487,6 +487,7 @@ function drawMap() {
   render();
 }
 function render() {
+  const rt0 = DEBUG ? performance.now() : 0;
   if (DEBUG) dbgTick('render');
   if (ptrPending) {
     ptrPending = false;
@@ -572,6 +573,7 @@ function render() {
     }
   }
   drawShot();
+  if (DEBUG) dbgRender(performance.now() - rt0);
 }
 
 /* =====================================================================

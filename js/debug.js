@@ -7,7 +7,15 @@ export const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const counters = { drawMap: 0, renderAll: 0, sync: 0, render: 0, pointers: 0 };
 let ptrWindow = 0, ptrBase = 0, ptrLast = 0, longCount = 0, longMax = 0, longTotal = 0, cls = 0;
 const loaf = { n: 0, duration: 0, script: 0, style: 0, paint: 0 };
+const frameTimes = [];
+let frameLast = 0, renderLast = 0, renderMax = 0;
 let el = null, timer = 0, started = false;
+
+export function renderTime(ms) {
+  if (!DEBUG) return;
+  renderLast = ms;
+  if (ms > renderMax) renderMax = ms;
+}
 
 export function tick(name) {
   if (!DEBUG) return;
@@ -71,11 +79,18 @@ export function debugStart() {
       ptrBase = counters.pointers;
       ptrLast = now;
     }
+    const sorted = frameTimes.slice().sort((a, b) => a - b);
+    const avgFrame = sorted.length ? sorted.reduce((a, b) => a + b, 0) / sorted.length : 0;
+    const frameP95 = sorted.length ? sorted[Math.floor(sorted.length * .95)] : 0;
+    const frameMax = sorted.length ? sorted[sorted.length - 1] : 0;
     el.textContent =
       'drawMap ' + counters.drawMap +
       ' | renderAll ' + counters.renderAll +
       ' | sync ' + counters.sync +
       ' | render ' + counters.render +
+      ' | render ms ' + renderLast.toFixed(1) + ' (max ' + renderMax.toFixed(1) + ')' +
+      ' | fps ' + (avgFrame ? Math.round(1000 / avgFrame) : 0) +
+      ' | frame p95 ' + frameP95.toFixed(1) + ' max ' + frameMax.toFixed(1) +
       ' | svg ' + n +
       ' | ptr/s ' + ptrWindow +
       ' | long ' + longCount + ' (max ' + (longMax ? longMax.toFixed(1) : '0') + 'ms)' +
@@ -86,6 +101,16 @@ export function debugStart() {
       ' paint ' + loaf.paint.toFixed(1);
   };
   timer = setInterval(update, 250);
+  const frame = ts => {
+    if (!started) return;
+    if (frameLast) {
+      frameTimes.push(ts - frameLast);
+      if (frameTimes.length > 180) frameTimes.shift();
+    }
+    frameLast = ts;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
   update();
 }
 
