@@ -1,15 +1,35 @@
 # Changelog
 
+## 2026-12-05 — Branding, reference-point naming, whole-app performance check
+
+- Site title and wordmark renamed to **Lineup Larry's Lair**; tests page title and README title match.
+- Quiz labels: “lineup point” and “arrow end” are both now **reference point**. The reference point
+  is still where the first red arrow would end, but the arrow/marks are hidden until the result.
+- Whole-app performance measured on Chrome 158 headless GPU at 1440×900:
+  - **Initial load, cache disabled:** 24 requests, **1,508 KB transfer / 1,501 KB encoded** — 14
+    current-map screenshots 1,291 KB, JS 113 KB, CSS 44 KB, data 61 KB. **428 DOM nodes**, map 130,
+    heap 3.3 MB. Quiz JS/CSS/dialog absent.
+  - **Idle 10 s:** 22.6 ms of tasks (**0.23% CPU**), 0 script, 0 nodes/listeners, flat heap.
+  - **All 13 map switches:** 0 long tasks, frame max 16.6 ms, CLS 0.0008.
+  - **Hover sweep, click/pin, pan/zoom, rotation:** 0 long tasks, frame max 22.2 ms.
+  - **Quiz:** 0 long tasks; +281 nodes / +9 listeners only when open; 0.2% idle; up to 5 rounds;
+    close clears the image and map. CLS is 0.0014 after fixing the modal height reflow.
+  - **300-line stress (GPU):** 0 long tasks; LoAF 5 frames, last 54.6 ms with script 0.0 /
+    style/layout 0.0 / paint 1.3 ms.
+- The fixed quiz dialog height and stored screenshot aspect remove the 0.4176 CLS that the modal
+  produced when its content changed after opening.
+
+
 ## 2026-12-05 — Quiz mode
 
-- New **Quiz** button next to Add lineup. A **five-lineup session** runs on the currently active map:
-  each round uses a random quiz-ready lineup (image, arrow mark, `to` target), with no repeats in
-  the session, round progress (`Round n / 5`) and a running score.
-- The screenshot is shown **with no marks, arrows or labels**. The first click is **where the first
-  red arrow would end** (the lineup point). The map is the live map base with spots and labels, in
-  the current rotation; the second click is **the target point** (where it lands).
-- The reference arrow and target are revealed **only with the result** (or Reveal). Scoring is
-  separate for the two surfaces: 9% of the image for the arrow end, 6 map units for the target.
+- New **Quiz** button next to Add lineup. A **session of up to five lineups** runs on the currently
+  active map: each round uses a random quiz-ready lineup (image, arrow mark, `to` target), with no
+  repeats in the session, round progress (`Round n / 5`) and a running score.
+- The screenshot is shown **with no marks, arrows or labels**. The first click is the **reference
+  point** (where the first red arrow would end). The map is the live map base with spots and labels,
+  in the current rotation; the second click is **the target point** (where it lands).
+- The reference point and target are revealed **only with the result** (or Reveal). Scoring is
+  separate for the two surfaces: 9% of the image for the reference point, 6 map units for the target.
   Results show the round points and running session points; after five rounds, a session summary
   shows the total and offers **Play again**. **Done** closes and clears the image/map.
 - Native `<dialog>` + `showModal()`; Escape closes. App hotkeys are suppressed while the dialog is

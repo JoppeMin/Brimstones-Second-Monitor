@@ -1,6 +1,6 @@
 /* Quiz mode — loaded on first activation only. The dialog, CSS, map and image
    are created lazily. Two surfaces are used:
-   - the screenshot: click where the first red arrow ends (lineup point)
+   - the screenshot: click the reference point (where the first red arrow ends)
    - the map: click the target point (landing) */
 import { STANCE, esc } from './data.js';
 
@@ -83,11 +83,11 @@ function ensure() {
         </div>
         <button class="icobtn" id="quizClose" type="button" aria-label="Close quiz">×</button>
       </div>
-      <p class="quiz-prompt" id="quizPrompt">Click where the first red arrow ends on the screenshot.</p>
-      <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 2 · lineup point</span><span class="quiz-score" id="quizScore"></span></div>
+      <p class="quiz-prompt" id="quizPrompt">Click the reference point on the screenshot.</p>
+      <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 2 · reference point</span><span class="quiz-score" id="quizScore"></span></div>
       <div class="quiz-board">
         <div class="quiz-col">
-          <div class="quiz-col-h">Screenshot <span>lineup point</span></div>
+          <div class="quiz-col-h">Screenshot <span>reference point</span></div>
           <div class="quiz-stage" id="quizStage">
             <img id="quizImg" alt="" draggable="false">
             <svg class="quiz-mk" id="quizMk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -191,7 +191,7 @@ function paintImage() {
     const cls = 'user' + (Q.result ? (Q.result.image ? ' hit' : ' miss') : '');
     pin(els.imagePins, Q.imageGuess.x, Q.imageGuess.y, cls, 'you');
   }
-  if (ref) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'arrow end');
+  if (ref) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'reference point');
   els.imageStage.classList.toggle('revealed', !!Q.revealed);
 }
 
@@ -227,8 +227,8 @@ function start(ctx) {
   Q = { ctx, current: l, arrow, target, step: 0, imageGuess: null, mapGuess: null, result: null, revealed: false, scored: false };
   els.mapName.textContent = ctx.mapName;
   els.round.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
-  els.prompt.textContent = 'Click where the first red arrow ends on the screenshot.';
-  els.step.textContent = '1 of 2 · lineup point';
+  els.prompt.textContent = 'Click the reference point on the screenshot.';
+  els.step.textContent = '1 of 2 · reference point';
   els.score.textContent = SESSION.score + ' pts';
   els.result.hidden = true;
   els.result.textContent = '';
@@ -246,11 +246,6 @@ function start(ctx) {
   els.mapStage.classList.add('locked');
   Q.ar = l.ar || 0.5625;
   els.imageStage.style.setProperty('--qar', String(1 / Q.ar));
-  els.img.onload = () => {
-    if (!Q || Q.current !== l) return;
-    const nw = els.img.naturalWidth, nh = els.img.naturalHeight;
-    if (nw && nh) els.imageStage.style.setProperty('--qar', String(nw / nh));
-  };
   els.img.onerror = () => {
     if (!Q || Q.current !== l) return;
     els.prompt.textContent = 'Could not load this screenshot.';
@@ -328,11 +323,11 @@ function showAnswer() {
   els.result.hidden = false;
   els.result.className = 'quiz-result ' + ((r.image && r.map) ? 'good' : (r.image || r.map) ? 'close' : 'miss');
   els.result.textContent = (r.image && r.map)
-    ? 'Lineup point and landing both hit. Reference shown.'
+    ? 'Reference point and landing both hit. Reference shown.'
     : r.image
-      ? 'Lineup point hit; landing missed. Reference shown.'
+      ? 'Reference point hit; landing missed. Reference shown.'
       : r.map
-        ? 'Landing hit; lineup point missed. Reference shown.'
+        ? 'Landing hit; reference point missed. Reference shown.'
         : 'Missed both. Reference shown.';
   els.meta.hidden = false;
   els.meta.innerHTML = metaHtml(Q.current, Q.ctx);

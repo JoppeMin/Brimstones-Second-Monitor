@@ -1,4 +1,4 @@
-# Brimstone Lineups
+# Lineup Larry's Lair
 
 A single-file lineup reference for Brimstone mollies, built for a second monitor while you play.
 No build step, no dependencies, no backend.
@@ -90,12 +90,16 @@ static and only someone with write access to the repository can change it. See
   never enter an export.
 - `?debug=1&selftest=1` runs the in-page hover re-pick and stroke-thickness checks. The debug overlay
   includes long-task and long-animation-frame (script/style/paint) attribution.
-- **Quiz** in the top bar starts a five-lineup session on the current map. Each round shows the
-  screenshot **with no marks or arrows**, plus the current map. Click where the first red arrow
-  would end (the lineup point), then click the target point on the map (where it lands); the
-  result reveals the reference arrow and target. Round progress and a running score are shown, with
-  a session summary and **Play again** after the fifth lineup. The quiz module, dialog, CSS, map and
-  screenshot are loaded on first use only; synthetic stress lineups are excluded.
+- **Weight/CPU:** the current-map page loads ~1.5 MB (mostly the 14 preloaded screenshots), holds
+  ~428 DOM nodes and stays around 0.2% CPU when idle. Opening the quiz adds ~280 nodes / 9 listeners;
+  closing it clears the image and map. All 13 map switches, hover/pan/zoom and rotation measured
+  0 long tasks; the quiz measured 0 long tasks and 0.0014 CLS after the fixed-height fix.
+- **Quiz** in the top bar starts a session of up to five lineups on the current map. Each round shows the
+  screenshot **with no marks or arrows**, plus the current map. Click the **reference point** on the
+  screenshot, then click the target point on the map (where it lands); the result reveals the
+  reference point and target. Round progress and a running score are shown, with a session summary
+  and **Play again** after the fifth lineup. The quiz module, dialog, CSS, map and screenshot are
+  loaded on first use only; synthetic stress lineups are excluded.
 - The spot preview follows the same 80ms hover intent as lines, so sweeping does not churn the panel.
 
 - **Map row** across the top — one click to switch maps.

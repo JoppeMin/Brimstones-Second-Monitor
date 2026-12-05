@@ -95,7 +95,7 @@ eq(Object.keys(MAP_ORIENTATION).every(k => MAPS[k]), true, 'orientation keys are
 /* ---- quiz: screenshot arrow end + map target ---- */
 const qArrow = { x1: .2, y1: .3, x2: .7, y2: .6 };
 const qTarget = { x: 70, y: 60 };
-eq(scoreImage(qArrow, { x: .71, y: .61 }, .05).hit, true, 'quiz image hit at arrow end');
+eq(scoreImage(qArrow, { x: .71, y: .61 }, .05).hit, true, 'quiz image hit at reference point');
 eq(scoreImage(qArrow, { x: .2, y: .3 }, .05).hit, false, 'quiz image click at arrow start is a miss');
 eq(scoreMap(qTarget, { x: 71, y: 61 }, 5).hit, true, 'quiz map hit at target');
 eq(scoreMap(qTarget, { x: 40, y: 40 }, 5).hit, false, 'quiz map miss away from target');
@@ -112,4 +112,4 @@ const sum = document.createElement('div');
 sum.className = 'testsum';
 sum.textContent = pass + ' passed, ' + fail + ' failed';
 out.appendChild(sum);
-document.title = (fail ? 'FAIL ' : 'PASS ') + '— Brimstone tests';
+document.title = (fail ? 'FAIL ' : 'PASS ') + '— Lineup Larry\'s Lair tests';
