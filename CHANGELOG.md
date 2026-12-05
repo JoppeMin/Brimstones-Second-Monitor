@@ -3,19 +3,27 @@
 ## 2026-12-05 — Quiz mode
 
 - New **Quiz** button next to Add lineup. A round picks a random quiz-ready lineup on the currently
-  active map (must have an image and an arrow mark), hides the reference marks, and asks for two
-  clicks on the screenshot: the lineup point (arrow start) and the landing area (arrow tip).
-- Scoring uses a 9% normalized tolerance. The result shows 2/2, 1/2 or 0/2, the user's marks, the
-  reference arrow and the lineup stance/time/description. **Reveal** exposes the answer early;
-  **Next** picks another lineup on the same map; **Done** closes and clears the image.
+  active map (must have an image, an arrow mark and a `to` target) and shows **both** the lineup
+  screenshot and the current map.
+- The screenshot keeps its first red arrow visible. The first click is **where that arrow ends**
+  (the lineup point). The map is the live map base with spots and labels, in the current rotation;
+  the second click is **the target point** (where it lands) in map coordinates.
+- Scoring is separate for the two surfaces: 9% of the image for the arrow end, 6 map units for the
+  target. The result shows 2/2, 1/2 or 0/2, your two pins, the reference arrow end/target and the
+  lineup stance/time/description. **Reveal** exposes the answer early; **Next** picks another
+  lineup on the same map; **Done** closes and clears the image/map.
 - Native `<dialog>` + `showModal()`; Escape closes. App hotkeys are suppressed while the dialog is
   open.
 - Contained by design: `js/quiz.js` is a dynamic import, `css/quiz.css` is linked on first open, the
-  dialog DOM is created on first open, and only one screenshot is decoded at a time. Synthetic stress
-  lineups are excluded via `persistable()`.
-- Quiz tests added (`scoreGuess`, `arrowOf`, `pickQuiz`): **55/55** data tests pass. The browser flow
-  was exercised on a fresh profile: open, two clicks, result, Next, Done, image cleared, no
-  exceptions.
+  dialog DOM is created on first open, and only one screenshot is decoded at a time. The map markup
+  is generated on demand from the active map. Synthetic stress lineups are excluded via
+  `persistable()`.
+- Quiz tests added (`scoreImage`, `scoreMap`, `arrowOf`, `targetOf`, `pickQuiz`): **57/57** data
+  tests pass. Browser flow was exercised: arrow-end click hits, arbitrary map click misses, reference
+  shown, Next resets both surfaces, Done clears them, no exceptions.
+- Fixed during verification: duplicate `#quizMap` id (the map-name span swallowed the SVG lookup)
+  and the map `<image>` being parsed as an HTML `<img>`; the map markup is now parsed with
+  `DOMParser` and imported as SVG.
 
 
 ## 2026-12-05 — Correctness: stress safety, camera model, hover re-pick, orientation/keep, container dimming

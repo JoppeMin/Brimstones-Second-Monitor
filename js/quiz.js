@@ -1,8 +1,11 @@
-/* Quiz mode — loaded on first activation only. The dialog, CSS and image are
-   created lazily; nothing here runs at page load. */
+/* Quiz mode — loaded on first activation only. The dialog, CSS, map and image
+   are created lazily. Two surfaces are used:
+   - the screenshot: click where the first red arrow ends (lineup point)
+   - the map: click the target point (landing) */
 import { STANCE, esc } from './data.js';
 
-export const QUIZ_TOL = 0.09;
+export const QUIZ_IMG_TOL = 0.09;
+export const QUIZ_MAP_TOL = 6;
 
 export function arrowOf(l) {
   const m = (l && l.marks || []).find(
@@ -12,18 +15,26 @@ export function arrowOf(l) {
   return m ? { x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2 } : null;
 }
 
-export function scoreGuess(arrow, guess, tol = QUIZ_TOL) {
-  const empty = { tail: false, tip: false, both: false, one: false, distances: { tail: Infinity, tip: Infinity } };
-  if (!arrow || !guess || !guess.tail || !guess.tip) return empty;
-  const dTail = Math.hypot(guess.tail.x - arrow.x1, guess.tail.y - arrow.y1);
-  const dTip = Math.hypot(guess.tip.x - arrow.x2, guess.tip.y - arrow.y2);
-  const tail = dTail <= tol;
-  const tip = dTip <= tol;
-  return { tail, tip, both: tail && tip, one: tail !== tip, distances: { tail: dTail, tip: dTip } };
+export function targetOf(l) {
+  const t = l && l.to;
+  if (!Array.isArray(t) || t.length !== 2 || !t.every(n => typeof n === 'number' && isFinite(n))) return null;
+  return { x: t[0], y: t[1] };
+}
+
+export function scoreImage(arrow, guess, tol = QUIZ_IMG_TOL) {
+  if (!arrow || !guess) return { hit: false, d: Infinity };
+  const d = Math.hypot(guess.x - arrow.x2, guess.y - arrow.y2);
+  return { hit: d <= tol, d };
+}
+
+export function scoreMap(target, guess, tol = QUIZ_MAP_TOL) {
+  if (!target || !guess) return { hit: false, d: Infinity };
+  const d = Math.hypot(guess.x - target.x, guess.y - target.y);
+  return { hit: d <= tol, d };
 }
 
 export function pickQuiz(lineups, lastId = null, rng = Math.random) {
-  const list = (lineups || []).filter(l => arrowOf(l));
+  const list = (lineups || []).filter(l => arrowOf(l) && targetOf(l));
   if (!list.length) return null;
   let pool = list;
   if (list.length > 1 && lastId) {
@@ -32,6 +43,14 @@ export function pickQuiz(lineups, lastId = null, rng = Math.random) {
   }
   return pool[Math.floor(rng() * pool.length)] || null;
 }
+
+function rotPoint(x, y, rot) {
+  if (!rot) return { x, y };
+  const a = rot * Math.PI / 180;
+  const dx = x - 50, dy = y - 50;
+  return { x: 50 + dx * Math.cos(a) - dy * Math.sin(a), y: 50 + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+function invRotPoint(x, y, rot) { return rotPoint(x, y, -rot); }
 
 let dialog = null, els = null, Q = null, cssLoaded = false;
 
@@ -57,17 +76,29 @@ function ensure() {
     <div class="quiz-box">
       <div class="quiz-head">
         <div>
-          <div class="quiz-kicker">Quiz · <span id="quizMap"></span></div>
-          <h2 id="quizTitle">Where does it land?</h2>
+          <div class="quiz-kicker">Quiz · <span id="quizMapName"></span></div>
+          <h2 id="quizTitle">Where is the lineup?</h2>
         </div>
         <button class="icobtn" id="quizClose" type="button" aria-label="Close quiz">×</button>
       </div>
-      <p class="quiz-prompt" id="quizPrompt">Click the lineup point, then the landing area.</p>
+      <p class="quiz-prompt" id="quizPrompt">Click where the first red arrow ends on the screenshot.</p>
       <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 2 · lineup point</span><span class="quiz-score" id="quizScore"></span></div>
-      <div class="quiz-stage" id="quizStage">
-        <img id="quizImg" alt="" draggable="false">
-        <svg class="quiz-mk" id="quizMk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="quiz-pins" id="quizPins" aria-hidden="true"></div>
+      <div class="quiz-board">
+        <div class="quiz-col">
+          <div class="quiz-col-h">Screenshot <span>lineup point</span></div>
+          <div class="quiz-stage" id="quizStage">
+            <img id="quizImg" alt="" draggable="false">
+            <svg class="quiz-mk" id="quizMk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="quiz-pins" id="quizPins" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="quiz-col quiz-map-col">
+          <div class="quiz-col-h">Map <span>landing target</span></div>
+          <div class="quiz-map-stage locked" id="quizMapStage">
+            <svg class="quiz-map" id="quizMap" viewBox="0 0 100 100" aria-label="Map"></svg>
+            <div class="quiz-pins" id="quizMapPins" aria-hidden="true"></div>
+          </div>
+        </div>
       </div>
       <p class="quiz-result" id="quizResult" hidden></p>
       <div class="quiz-meta" id="quizMeta" hidden></div>
@@ -80,14 +111,17 @@ function ensure() {
     </div>`;
   document.body.appendChild(dialog);
   els = {
-    map: dialog.querySelector('#quizMap'),
+    mapName: dialog.querySelector('#quizMapName'),
     prompt: dialog.querySelector('#quizPrompt'),
     step: dialog.querySelector('#quizStep'),
     score: dialog.querySelector('#quizScore'),
-    stage: dialog.querySelector('#quizStage'),
+    imageStage: dialog.querySelector('#quizStage'),
     img: dialog.querySelector('#quizImg'),
-    mk: dialog.querySelector('#quizMk'),
-    pins: dialog.querySelector('#quizPins'),
+    imageMk: dialog.querySelector('#quizMk'),
+    imagePins: dialog.querySelector('#quizPins'),
+    mapStage: dialog.querySelector('#quizMapStage'),
+    map: dialog.querySelector('#quizMap'),
+    mapPins: dialog.querySelector('#quizMapPins'),
     result: dialog.querySelector('#quizResult'),
     meta: dialog.querySelector('#quizMeta'),
     reveal: dialog.querySelector('#quizReveal'),
@@ -96,20 +130,69 @@ function ensure() {
     close: dialog.querySelector('#quizClose')
   };
   dialog.addEventListener('close', clear);
-  dialog.addEventListener('cancel', () => { /* native close; close event clears */ });
   els.close.addEventListener('click', () => dialog.close());
   els.done.addEventListener('click', () => dialog.close());
   els.next.addEventListener('click', () => { if (Q) start(Q.ctx); });
   els.reveal.addEventListener('click', reveal);
-  els.stage.addEventListener('click', onClick);
+  els.imageStage.addEventListener('click', onImageClick);
+  els.mapStage.addEventListener('click', onMapClick);
 }
 
 function clear() {
   if (!els) return;
   els.img.removeAttribute('src');
-  els.pins.innerHTML = '';
-  els.mk.innerHTML = '';
+  els.imageMk.innerHTML = '';
+  els.imagePins.innerHTML = '';
+  els.map.innerHTML = '';
+  els.mapPins.innerHTML = '';
   Q = null;
+}
+
+function pin(container, x, y, cls, label) {
+  const d = document.createElement('span');
+  d.className = 'quiz-pin ' + cls;
+  d.style.left = (x * 100).toFixed(3) + '%';
+  d.style.top = (y * 100).toFixed(3) + '%';
+  if (label) d.setAttribute('data-label', label);
+  container.appendChild(d);
+}
+
+function drawArrow() {
+  if (!Q || !Q.arrow) return;
+  const a = Q.arrow;
+  els.imageMk.innerHTML =
+    '<defs><marker id="qarrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+    '<path d="M0 0 L10 5 L0 10 z" fill="#ff5a4a"/></marker></defs>' +
+    '<line class="red-arrow" x1="' + (a.x1 * 100).toFixed(3) + '" y1="' + (a.y1 * 100).toFixed(3) +
+    '" x2="' + (a.x2 * 100).toFixed(3) + '" y2="' + (a.y2 * 100).toFixed(3) +
+    '" marker-end="url(#qarrow)"/>';
+}
+
+function paintImage() {
+  if (!Q) return;
+  els.imagePins.innerHTML = '';
+  if (Q.imageGuess) {
+    const cls = 'user' + (Q.result ? (Q.result.image ? ' hit' : ' miss') : '');
+    pin(els.imagePins, Q.imageGuess.x, Q.imageGuess.y, cls, 'you');
+  }
+  if (Q.revealed && Q.arrow) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'arrow end');
+  els.imageStage.classList.toggle('revealed', !!Q.revealed);
+}
+
+function paintMap() {
+  if (!Q) return;
+  els.mapPins.innerHTML = '';
+  const rot = Q.ctx.mapRot || 0;
+  if (Q.mapGuess) {
+    const p = rotPoint(Q.mapGuess.x, Q.mapGuess.y, rot);
+    const cls = 'user' + (Q.result ? (Q.result.map ? ' hit' : ' miss') : '');
+    pin(els.mapPins, p.x / 100, p.y / 100, cls, 'you');
+  }
+  if (Q.revealed && Q.target) {
+    const p = rotPoint(Q.target.x, Q.target.y, rot);
+    pin(els.mapPins, p.x / 100, p.y / 100, 'ref', 'target');
+  }
+  els.mapStage.classList.toggle('revealed', !!Q.revealed);
 }
 
 function start(ctx) {
@@ -121,9 +204,10 @@ function start(ctx) {
     return;
   }
   const arrow = arrowOf(l);
-  Q = { ctx, current: l, arrow, step: 0, guess: { tail: null, tip: null }, result: null, revealed: false };
-  els.map.textContent = ctx.mapName;
-  els.prompt.textContent = 'Click where the lineup is set up, then where it lands.';
+  const target = targetOf(l);
+  Q = { ctx, current: l, arrow, target, step: 0, imageGuess: null, mapGuess: null, result: null, revealed: false };
+  els.mapName.textContent = ctx.mapName;
+  els.prompt.textContent = 'Click where the first red arrow ends on the screenshot.';
   els.step.textContent = '1 of 2 · lineup point';
   els.score.textContent = '';
   els.result.hidden = true;
@@ -134,15 +218,18 @@ function start(ctx) {
   els.reveal.hidden = false;
   els.reveal.textContent = 'Reveal';
   els.next.textContent = 'Next';
-  els.stage.classList.remove('revealed');
-  els.pins.innerHTML = '';
-  els.mk.innerHTML = '';
+  els.imagePins.innerHTML = '';
+  els.mapPins.innerHTML = '';
+  els.imageMk.innerHTML = '';
+  els.imageStage.classList.remove('revealed', 'locked');
+  els.mapStage.classList.remove('revealed');
+  els.mapStage.classList.add('locked');
   Q.ar = l.ar || 0.5625;
-  els.stage.style.setProperty('--qar', String(1 / Q.ar));
+  els.imageStage.style.setProperty('--qar', String(1 / Q.ar));
   els.img.onload = () => {
     if (!Q || Q.current !== l) return;
     const nw = els.img.naturalWidth, nh = els.img.naturalHeight;
-    if (nw && nh) els.stage.style.setProperty('--qar', String(nw / nh));
+    if (nw && nh) els.imageStage.style.setProperty('--qar', String(nw / nh));
   };
   els.img.onerror = () => {
     if (!Q || Q.current !== l) return;
@@ -151,60 +238,52 @@ function start(ctx) {
     els.result.className = 'quiz-result miss';
     els.result.textContent = 'Image failed to load. Try the next lineup.';
     els.reveal.hidden = true;
+    els.imageStage.classList.add('locked');
   };
   els.img.src = ctx.imageUrl(l);
   els.img.alt = 'Reference lineup on ' + ctx.mapName;
+  els.map.setAttribute('viewBox', '0 0 100 100');
+  els.map.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  els.map.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  try {
+    const parsed = new DOMParser().parseFromString(
+      '<svg xmlns="http://www.w3.org/2000/svg">' + ctx.mapSvg + '</svg>', 'image/svg+xml');
+    const root = parsed.documentElement;
+    els.map.replaceChildren(...Array.from(root.childNodes).map(n => document.importNode(n, true)));
+  } catch (e) {
+    els.map.innerHTML = ctx.mapSvg;
+  }
+  drawArrow();
 }
 
-function pin(x, y, cls, label) {
-  const d = document.createElement('span');
-  d.className = 'quiz-pin ' + cls;
-  d.style.left = (x * 100).toFixed(3) + '%';
-  d.style.top = (y * 100).toFixed(3) + '%';
-  if (label) d.setAttribute('data-label', label);
-  els.pins.appendChild(d);
-}
-
-function paintPins() {
-  if (!Q) return;
-  els.pins.innerHTML = '';
-  els.mk.innerHTML = '';
-  const g = Q.guess;
-  if (g.tail && g.tip) {
-    els.mk.innerHTML += '<line class="user-line" x1="' + (g.tail.x * 100).toFixed(3) + '" y1="' + (g.tail.y * 100).toFixed(3) +
-      '" x2="' + (g.tip.x * 100).toFixed(3) + '" y2="' + (g.tip.y * 100).toFixed(3) + '"/>';
-  }
-  if (Q.revealed && Q.arrow) {
-    els.mk.innerHTML += '<line class="ref-line" x1="' + (Q.arrow.x1 * 100).toFixed(3) + '" y1="' + (Q.arrow.y1 * 100).toFixed(3) +
-      '" x2="' + (Q.arrow.x2 * 100).toFixed(3) + '" y2="' + (Q.arrow.y2 * 100).toFixed(3) + '"/>';
-  }
-  if (g.tail) pin(g.tail.x, g.tail.y, 'user tail' + (Q.result ? (Q.result.tail ? ' hit' : ' miss') : ''), 'you');
-  if (g.tip) pin(g.tip.x, g.tip.y, 'user tip' + (Q.result ? (Q.result.tip ? ' hit' : ' miss') : ''), 'you');
-  if (Q.revealed && Q.arrow) {
-    pin(Q.arrow.x1, Q.arrow.y1, 'ref tail', 'lineup');
-    pin(Q.arrow.x2, Q.arrow.y2, 'ref tip', 'land');
-  }
-  els.stage.classList.toggle('revealed', !!Q.revealed);
-}
-
-function onClick(e) {
-  if (!Q || Q.result || Q.revealed) return;
-  const r = els.stage.getBoundingClientRect();
+function onImageClick(e) {
+  if (!Q || Q.result || Q.revealed || Q.step !== 0) return;
+  const r = els.imageStage.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  const y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-  if (Q.step === 0) {
-    Q.guess.tail = { x, y };
-    Q.step = 1;
-    els.prompt.textContent = 'Now click where it lands.';
-    els.step.textContent = '2 of 2 · landing area';
-    paintPins();
-  } else {
-    Q.guess.tip = { x, y };
-    Q.step = 2;
-    els.prompt.textContent = 'Answer locked.';
-    evaluate();
-  }
+  Q.imageGuess = {
+    x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+    y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+  };
+  Q.step = 1;
+  els.prompt.textContent = 'Now click the target point on the map.';
+  els.step.textContent = '2 of 2 · landing target';
+  els.imageStage.classList.add('locked');
+  els.mapStage.classList.remove('locked');
+  paintImage();
+  paintMap();
+}
+
+function onMapClick(e) {
+  if (!Q || Q.result || Q.revealed || Q.step !== 1) return;
+  const r = els.mapStage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const sx = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+  const sy = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
+  const p = invRotPoint(sx, sy, Q.ctx.mapRot || 0);
+  Q.mapGuess = { x: Math.max(0, Math.min(100, p.x)), y: Math.max(0, Math.min(100, p.y)) };
+  Q.step = 2;
+  els.prompt.textContent = 'Answer locked.';
+  evaluate();
 }
 
 function metaHtml(l, ctx) {
@@ -219,30 +298,38 @@ function showAnswer() {
   const r = Q.result;
   els.reveal.hidden = true;
   els.next.textContent = 'Next lineup';
-  els.score.textContent = r.both ? '2 / 2' : r.one ? '1 / 2' : '0 / 2';
+  els.score.textContent = (r.image && r.map) ? '2 / 2' : (r.image || r.map) ? '1 / 2' : '0 / 2';
   els.result.hidden = false;
-  els.result.className = 'quiz-result ' + (r.both ? 'good' : r.one ? 'close' : 'miss');
-  els.result.textContent = r.both
-    ? 'Both spots hit. Reference arrow shown.'
-    : r.one
-      ? 'One spot hit. Reference arrow shown.'
-      : 'Missed both. Reference arrow shown.';
+  els.result.className = 'quiz-result ' + ((r.image && r.map) ? 'good' : (r.image || r.map) ? 'close' : 'miss');
+  els.result.textContent = (r.image && r.map)
+    ? 'Lineup point and landing both hit. Reference shown.'
+    : r.image
+      ? 'Lineup point hit; landing missed. Reference shown.'
+      : r.map
+        ? 'Landing hit; lineup point missed. Reference shown.'
+        : 'Missed both. Reference shown.';
   els.meta.hidden = false;
   els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
-  paintPins();
+  paintImage();
+  paintMap();
 }
 
 function evaluate() {
-  Q.result = scoreGuess(Q.arrow, Q.guess);
+  Q.result = {
+    image: scoreImage(Q.arrow, Q.imageGuess).hit,
+    map: scoreMap(Q.target, Q.mapGuess).hit
+  };
   Q.revealed = true;
   showAnswer();
 }
 
 function reveal() {
   if (!Q || Q.result) return;
-  Q.result = scoreGuess(Q.arrow, Q.guess);
+  Q.result = {
+    image: scoreImage(Q.arrow, Q.imageGuess).hit,
+    map: scoreMap(Q.target, Q.mapGuess).hit
+  };
   Q.revealed = true;
-  els.result.textContent = 'Answer revealed before you finished.';
   showAnswer();
 }
 

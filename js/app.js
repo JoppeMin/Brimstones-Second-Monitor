@@ -1734,11 +1734,19 @@ async function load() {
 let quizModPromise = null;
 async function openQuizMode() {
   const lineups = persistable(LINEUPS).filter(l =>
-    l.map === S.map && (l.blob || l.src) && (l.marks || []).some(m => m.k === 'arrow'));
+    l.map === S.map && (l.blob || l.src) &&
+    Array.isArray(l.to) && l.to.length === 2 && l.to.every(Number.isFinite) &&
+    (l.marks || []).some(m => m.k === 'arrow'));
   if (!lineups.length) {
     toast('No quiz-ready lineups on ' + MAPS[S.map].name + '.', true);
     return;
   }
+  const mapSvg = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">' +
+    base(S.map) +
+    '<g class="spots mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>' +
+    '<g class="spots plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>' +
+    '<g class="labels">' + labelsFor(S.map).map(labelHtml).join('') + '</g>' +
+    '</g>';
   if (!quizModPromise) quizModPromise = import('./quiz.js');
   let mod;
   try {
@@ -1748,7 +1756,14 @@ async function openQuizMode() {
     toast('Quiz failed to load.', true);
     return;
   }
-  mod.openQuiz({ lineups, mapName: MAPS[S.map].name, imageUrl: imgUrl, notify: toast });
+  mod.openQuiz({
+    lineups,
+    mapName: MAPS[S.map].name,
+    imageUrl: imgUrl,
+    mapSvg,
+    mapRot: S.rot,
+    notify: toast
+  });
 }
 
 function bindUI() {
