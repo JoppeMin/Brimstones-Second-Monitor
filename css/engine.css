@@ -46,7 +46,8 @@
 
 /* Stress mode: persistent banner + locked export controls */
 .stress-banner{
-  flex:none;padding:8px 14px;background:var(--accSoft);border-bottom:1px solid var(--accLine);
+  position:fixed;left:0;right:0;top:50px;z-index:80;
+  padding:8px 14px;background:var(--accSoft);border-bottom:1px solid var(--accLine);
   color:var(--acc2);font-size:12.5px;font-weight:600;text-align:center;letter-spacing:.01em;
 }
 .stress-banner[hidden]{display:none}

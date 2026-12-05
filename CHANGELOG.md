@@ -1,5 +1,58 @@
 # Changelog
 
+## 2026-12-05 — Correctness: stress safety, camera model, hover re-pick, orientation/keep, container dimming
+
+### Interaction / camera
+- `js/camera.js` now owns viewport, rotation, screen↔content conversion and the transient CSS
+  transform. While a gesture runs the SVG keeps the committed viewBox and a transform maps it to the
+  live view; after 120 ms idle it commits the viewBox and clears the transform. Used by the main map
+  and the add-form map.
+- Wheel/pan uses time-based smoothing (`1-exp(-dt/90)`), normalized wheel deltas (`deltaMode`
+  16/800) and a normalized center anchor. Manual rotation gets the 200 ms transition; map-switch
+  rotation is instant.
+- The last pointer is retained; camera changes schedule a re-pick on the next frame. Panning
+  suppresses hover; rotation invalidates geometry and re-picks on transition end; hover-leave is
+  delayed 80 ms. `will-change: transform` exists only while a gesture is active.
+- Panel preview uses pointer speed: below 0.3 px/ms it updates immediately (one frame); fast sweeps
+  use the 80 ms intent. Labels still dim after 150 ms continuous hover.
+
+### Rotation / dimming
+- `MAP_ORIENTATION` in `data.js` replaces label-text detection: 90° for abyss/ascent/corrode/haven/
+  split, 270° for icebox, 0° for the rest. “Keep my rotation” is a persisted toggle (default off),
+  stored in `bs_keeprot`; first load and map switches apply the same rule.
+- Line and spot dimming is one container class (`.lines.dimmed/locked`, `.spotlayer.dimmed/locked`)
+  with CSS `:not(.hot,.on,.pin)` / `:not(.hov,.sel)`. Only hot/active/pinned lines and the hovered/
+  selected spot transition; the several-hundred element bulk snap is gone.
+
+### Safety
+- Stress records carry `synthetic: true`. `persistable()` filters Save to site, Download bundle,
+  Publish and Optimize images; the export controls are disabled and a persistent fixed banner is
+  shown while `?stress` is active. 47 data tests, including synthetic exclusion, pass.
+
+### In-page tests
+- `?debug=1&selftest=1` runs the hover re-pick and stroke-thickness checks in the page and shows
+  PASS/FAIL/SKIP in a fixed panel. It passes at 1440×900: hover matches a fresh pick before and
+  after a stationary-cursor camera change; stroke is 2.25 px at 1× and 4×. A narrow viewport where
+  the probe is outside the viewport shows SKIP instead of a false failure.
+- `?debug=1` now includes a `long-animation-frame` observer: count, last duration, script,
+  style/layout and paint attribution.
+
+### GPU measurement (Chrome 158, headless, 300 stress = 306 lines / 593 spots / 2,183 nodes)
+
+- Cursor sweep: **0 long-task entries**; 11 panel previews; drawMap 1; nodes constant.
+- Pan/zoom: **0 long-task entries**; 116/81 frames; LoAF 5 frames total, last 50.8 ms with
+  **script 0.0, style/layout 0.0, paint 9.7 ms** — the remaining frame time is not JS/style.
+- 13-map auto-rotate y-fraction 0.813–0.939. CLS was 0.023 from the stress banner entering layout;
+  the banner is now `position:fixed` so it cannot shift the stage.
+
+### Not done in this batch
+- `?bench=1` scripted benchmark and generated WebP stress images.
+- Native `<dialog>`/showModal migration and keyboard roving over lines/spots.
+- Extraction of `pick.js`, `state.js`, `panel.js` (camera.js is extracted; app.js still owns the rest).
+- Firefox verification; narrow-viewport stage sizing; panel-latency sample (the preview was already
+  current, so delta was null in this GPU run).
+
+
 ## 2026-12-05 — Composited zoom/pan + auto-rotate everywhere
 
 ### Changes

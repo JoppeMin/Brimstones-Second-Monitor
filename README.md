@@ -79,11 +79,17 @@ static and only someone with write access to the repository can change it. See
 - Labels have a dark outline and are never recreated on hover; they fade only when a lineup is
   pinned or after a short continuous hover.
 - Wheel zooms toward the cursor, drag pans, double-click zooms in; the toolbar has rotate, zoom and
-  reset. Rotation keeps labels upright. Zoom and pan use a composited CSS transform (the SVG
-  viewBox no longer changes per frame).
+  reset. Rotation keeps labels upright. Zoom and pan use a camera module with a transient CSS
+  transform and commit to the SVG viewBox after ~120 ms idle, so lines/art render crisp.
 - Switching maps auto-rotates to put that map’s **Attacker Spawn** label at the bottom centre.
-  All 13 maps are covered; the label lands at ~81–94% of the map height. Manual rotation with `R`
-  or the toolbar still works; the next map switch re-applies the auto orientation.
+  All 13 maps are covered by a config table; the label lands at ~81–94% of the map height. Manual
+  rotation with `R` or the toolbar still works with a 200 ms transition; **Keep my rotation** in the
+  map toolbar (default off) preserves it across switches and reloads.
+- Stress mode (`?debug=1&stress=300`) marks synthetic records; Save to site, Download bundle,
+  Optimize images and Publish are disabled and a fixed stress banner is shown. Synthetic records can
+  never enter an export.
+- `?debug=1&selftest=1` runs the in-page hover re-pick and stroke-thickness checks. The debug overlay
+  includes long-task and long-animation-frame (script/style/paint) attribution.
 - The spot preview follows the same 80ms hover intent as lines, so sweeping does not churn the panel.
 
 - **Map row** across the top — one click to switch maps.
