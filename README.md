@@ -19,6 +19,22 @@ python -m http.server 8000
 
 Then open <http://localhost:8000>.
 
+## Files and tests
+
+The app is a static folder with native ES modules — no build step, no npm, no bundler:
+
+- `index.html` — markup only
+- `css/app.css`
+- `js/app.js` — UI, map, panel, editor and the local save paths
+- `js/data.js` — constants, `sanitize()`, `sanitizeLabel()`, `clusters()`
+- `js/storage.js` — IndexedDB storage
+- `js/publish.js` — GitHub Git Data API publishing
+- `tests.html` — data tests; open <http://localhost:8000/tests.html>
+
+The CSP is strict: `script-src 'self'` and `style-src 'self'` (no inline code or styles). The only
+external origin allowed is `https://api.github.com`, used solely by the owner's Publish to GitHub
+dialog.
+
 ## Put it on a second monitor
 
 Chromium app window (no tabs, no address bar):
@@ -115,10 +131,11 @@ local clone and push them to GitHub; Pages serves the result.
    containing `index.html`). It writes:
    - `data/lineups.json`
    - `data/labels.json`
-   - `img/lineups/<id>.png` for new screenshots
+   - `img/lineups/<id>.webp` for new screenshots (PNG only if the browser can't encode WebP)
 
-   The picker opens in the last-used folder; select the repo root and click **Select Folder**, then
-   allow edit access.
+   The folder handle is remembered in IndexedDB, so later saves are one click; the browser asks to
+   re-confirm write permission on the click each session. If you cancel the picker or the folder
+   moved, pick it again.
 4. **Commit and push:**
    ```
    cd C:\Users\joppe\Documents\Repositories\Brimstones-Second-Monitor
@@ -135,17 +152,42 @@ local clone and push them to GitHub; Pages serves the result.
 **No-folder alternative:** **⋯ → Download bundle** gives you a zip containing the same files.
 Unzip it into the repo root, then commit and push as above.
 
+## Publish to GitHub (owner mode)
+
+**⋯ → Publish to GitHub** commits `data/lineups.json`, `data/labels.json` and the new/changed
+`img/lineups/*` straight from the page in **one commit** using the GitHub Git Data API. No terminal
+needed. It also deletes image files for lineups you removed.
+
+1. Owner mode → **⋯ → Publish to GitHub**.
+2. Repository `owner/name` (defaults to this repo) and branch (default `main`).
+3. Create a **fine-grained personal access token**: GitHub → Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens. Limit it to **this repository only**, give it
+   **Contents: Read and write** (nothing else), and a short expiry.
+4. Paste the token. The field is `type=password`, never prefilled from storage. Default storage is
+   `sessionStorage` (cleared when the tab closes). **Remember this token on this device** uses
+   `localStorage` and shows a warning; **Forget token** removes it from both.
+5. **Publish.** If the branch's `lineups.json` changed since this page loaded, it shows added/
+   removed/changed counts and requires **Publish anyway**. A 409/422 conflict is retried once
+   automatically. 401/403/404 and rate limits show specific messages.
+
+The token is sent only in the `Authorization` header to `https://api.github.com`; it never appears
+in site files, exports, URLs, logs or error messages. After success the dialog shows the commit
+link and reminds you that GitHub Pages takes about a minute to redeploy.
+
+**Token safety**
+
+- Create a **new** token for this tool; don't reuse a broad one.
+- Fine-grained, this repository only, Contents read/write, short expiry.
+- Leave "Remember" off on a shared PC. On a shared profile, use **Forget token** when done.
+- If a token leaks, revoke it on GitHub immediately.
+
 **Good to know**
 
 - Save to site writes into your **local clone**, not to a server. `git push` is the actual upload.
 - If you add lineups and close the browser without saving, they stay in that browser only. Save and
   push to make them public.
-- The app treats records that came from `data/*.json` as file-sourced: when the file no longer lists
-  them, they are removed on the next load. So deleting a lineup or label and saving/pushing removes
-  it for everyone.
-- Never paste a GitHub token into the page; the folder-picker workflow needs no token.
-- If you edit the JSON by hand, keep `data/lineups.json` and `data/labels.json` as arrays and the
-  image paths under `img/`.
+- Records that came from `data/*.json` are file-sourced: when the file no longer lists them, they
+  are removed on the next load.
 
 ## Data format
 
@@ -161,7 +203,7 @@ Unzip it into the repo root, then commit and push as above.
   "time": 5.89,
   "desc": "Stand by the box and aim at the antenna tip.",
   "created": 1730000000000,
-  "image": { "src": "img/lineups/l2f3a91c4.png", "ar": 0.5625 },
+  "image": { "src": "img/lineups/l2f3a91c4.webp", "ar": 0.5625 },
   "marks": [
     { "k": "arrow", "x1": 0.2, "y1": 0.3, "x2": 0.7, "y2": 0.6 }
   ]
@@ -171,7 +213,8 @@ Unzip it into the repo root, then commit and push as above.
 - `from` / `to` are 0–100 map units: the molly spot and the plant spot.
 - `stance` is `walk`, `jump` or `crouch`.
 - `time` is the optional seconds-to-pop (0–30, two decimals) or `null`.
-- `desc` is the optional one-line callout (max 160 characters), shown above the screenshot.
+- `desc` is the optional one-line callout (max 160 characters), shown below the screenshot, centred.
+- `image.src` is `img/lineups/<id>.webp` for new screenshots; old `.png` paths still load.
 - `ar` is image height ÷ width.
 - Arrows are normalized to the image: `x1,y1` is the tail, `x2,y2` the tip, both 0–1. Up to 6.
 - Map art lives in `img/maps/<map>.png` (real PNG, 1000×1000, transparent background).
@@ -197,7 +240,16 @@ Unzip it into the repo root, then commit and push as above.
 
 ## Notes
 
-- Everything is local: no accounts, no tracking, no server, no external requests.
+- Everything is local: no accounts, no tracking, no server, no external requests (except the
+  owner-only Publish to GitHub request to `api.github.com`).
+- Performance: decoded screenshots are cached (LRU 24) and drawn into canvases; hovering uses an
+  80 ms intent delay; pointer handling is delegated; rings/halos render only for the focused or
+  hovered lineup; there is no backdrop-filter; the current map's shots and the next map's art
+  preload in idle time. Labels have a dark outline.
+- Screenshots are lossy WebP (quality 0.9, max 1440 px) with a PNG fallback. **⋯ → Optimize images**
+  converts existing PNGs, rewrites the lineup srcs and marks the data dirty; Save to site writes the
+  WebP and removes the old PNG.
+- Tests: `tests.html` covers `sanitize()`, `sanitizeLabel()` and `clusters()`.
 - Performance: each screenshot is decoded once into a small cache and drawn into the panel and
   reference-detail canvases, so hovering lineups doesn't re-decode a 1–2 MB PNG every time. The
   first 12 screenshots on a map are preloaded while the browser is idle.
