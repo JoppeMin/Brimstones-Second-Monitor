@@ -142,4 +142,10 @@ function clusters(list, field, radius) {
   }
   return out;
 }
-export { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitizeLabel, sanitize, clusters };
+function isSynthetic(l) {
+  return !!(l && l.synthetic === true);
+}
+function persistable(list) {
+  return (list || []).filter(l => !isSynthetic(l));
+}
+export { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitizeLabel, sanitize, clusters, isSynthetic, persistable };

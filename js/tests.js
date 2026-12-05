@@ -1,4 +1,4 @@
-import { MAPS, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters } from './data.js';
+import { MAPS, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters, isSynthetic, persistable } from './data.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -73,6 +73,16 @@ eq(cs[0].items.length, 2, 'clusters items');
 eq(Math.round(cs[0].x * 100) / 100, 10.15, 'clusters centroid x');
 eq(Math.round(cs[0].y * 100) / 100, 10.1, 'clusters centroid y');
 eq(cs[1].n, 1, 'clusters single');
+
+/* ---- synthetic stress records never export ---- */
+const realLine = { id: 'real', map: 'ascent', from: [1, 2], to: [3, 4] };
+const fakeLine = { id: 'fake', map: 'ascent', from: [5, 6], to: [7, 8], synthetic: true };
+eq(isSynthetic(fakeLine), true, 'isSynthetic flags synthetic');
+eq(isSynthetic(realLine), false, 'isSynthetic leaves real records');
+eq(persistable([realLine, fakeLine]).length, 1, 'persistable drops synthetic records');
+eq(persistable([realLine, fakeLine])[0].id, 'real', 'persistable keeps the real record');
+eq(persistable([fakeLine]).length, 0, 'persistable can be empty');
+eq(persistable(null).length, 0, 'persistable handles null');
 
 /* ---- summary ---- */
 const sum = document.createElement('div');

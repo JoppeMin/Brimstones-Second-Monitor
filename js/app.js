@@ -1,4 +1,4 @@
-import { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitize, sanitizeLabel, clusters } from './data.js';
+import { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitize, sanitizeLabel, clusters, persistable } from './data.js';
 import { dbAll, dbPut, dbDel, dbAllLabels, dbPutLabel, dbDelLabel, metaGet, metaSet, memoryOnly, markMemoryOnly } from './storage.js';
 import { publishToGitHub, linesSig } from './publish.js';
 import { DEBUG, tick as dbgTick, pointerTick as dbgPointer, debugStart as dbgStart } from './debug.js';
@@ -47,6 +47,7 @@ function toast(msg, err) {
    ===================================================================== */
 const S = { map: 'ascent', rot: 0, hover: null, hoverSpot: null, sel: null, preview: null, filter: null, labelsFaint: false, labelMode: false, selLabel: null };
 let LINEUPS = [], VIS = [], LABELS = [], dirty = false;
+let STRESS_N = 0;
 let plantCache = [], mollyCache = [];
 let OWNER = false;
 let publishedSig = '';
@@ -1201,13 +1202,27 @@ function setDirty(v) {
   $('#saveBtn').classList.toggle('dirty', dirty);
 }
 function exportEntries() {
-  return LINEUPS.map(l => ({
-    id: l.id, map: l.map,
+  return persistable(LINEUPS).map(l => ({    id: l.id, map: l.map,
     from: l.from, to: l.to, stance: l.stance, time: l.time, created: l.created || 0,
     desc: l.desc || '',
     image: { src: l.src || ('img/lineups/' + l.id + '.png'), ar: l.ar },
     marks: l.marks
   })).sort((a, b) => a.map.localeCompare(b.map) || (a.created - b.created));
+}
+function applyStressLock(n) {
+  STRESS_N = n || 0;
+  document.body.classList.toggle('stress', STRESS_N > 0);
+  const banner = $('#stressBanner');
+  if (banner) {
+    banner.hidden = STRESS_N <= 0;
+    banner.textContent = STRESS_N > 0
+      ? 'Stress test mode — ' + STRESS_N + ' synthetic lineups are in memory. Save to site, Download bundle, Optimize images and Publish are disabled.'
+      : '';
+  }
+  for (const id of ['saveBtn', 'saveDl', 'optImgs', 'pubBtn']) {
+    const el = $('#' + id);
+    if (el) el.disabled = STRESS_N > 0;
+  }
 }
 async function writeFile(dir, name, blob) {
   const fh = await dir.getFileHandle(name, { create: true });
@@ -1217,11 +1232,12 @@ async function writeFile(dir, name, blob) {
 }
 async function optimizeImages() {
   if (!OWNER) return;
+  if (STRESS_N) { toast('Stress mode: exports are disabled.', true); return; }
   const btn = $('#optImgs');
   if (btn) btn.disabled = true;
   let done = 0, skipped = 0, failed = 0;
   toast('Optimizing screenshots…');
-  for (const l of LINEUPS.slice()) {
+  for (const l of persistable(LINEUPS).slice()) {
     if (l.src && /\.webp$/.test(l.src)) { skipped++; continue; }
     try {
       let blob = l.blob;
@@ -1309,6 +1325,7 @@ function closeGh() {
 }
 async function doPublish() {
   if (!OWNER) return;
+  if (STRESS_N) { ghSetStatus('Stress mode: publishing is disabled.', true); return; }
   const repo = ($('#ghRepo').value || '').trim();
   const branch = ($('#ghBranch').value || '').trim();
   const btn = $('#ghPublish');
@@ -1320,7 +1337,7 @@ async function doPublish() {
   try { localStorage.setItem('bs_gh_repo', repo); localStorage.setItem('bs_gh_branch', branch); } catch (e) { /* ignore */ }
   if (btn) btn.disabled = true;
   try {
-    const images = LINEUPS.filter(l => l.blob).map(l => ({
+    const images = persistable(LINEUPS).filter(l => l.blob).map(l => ({
       path: l.src || ('img/lineups/' + l.id + '.png'),
       blob: l.blob
     }));
@@ -1361,6 +1378,7 @@ async function doPublish() {
 }
 
 async function saveToSite() {
+  if (STRESS_N) { toast('Stress mode: saving is disabled.', true); return; }
   if (!('showDirectoryPicker' in window)) return downloadBundle();
   const btn = $('#saveBtn');
   btn.disabled = true;
@@ -1389,7 +1407,7 @@ async function saveToSite() {
     const imgDir = await handle.getDirectoryHandle('img', { create: true });
     const lineDir = await imgDir.getDirectoryHandle('lineups', { create: true });
     let imgs = 0, failed = 0;
-    for (const l of LINEUPS) {
+    for (const l of persistable(LINEUPS)) {
       if (!l.blob) continue;
       const name = l.src ? l.src.split('/').pop() : (l.id + '.png');
       try {
@@ -1486,11 +1504,12 @@ async function makeZip(files) {
   return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: 'application/zip' });
 }
 async function downloadBundle() {
+  if (STRESS_N) { toast('Stress mode: exports are disabled.', true); return; }
   toast('Building bundle…');
   try {
     const files = [];
     const seen = new Set();
-    for (const l of LINEUPS) {
+    for (const l of persistable(LINEUPS)) {
       const path = l.src || ('img/lineups/' + l.id + '.png');
       if (seen.has(path)) continue;
       let blob = l.blob || null;
@@ -2065,10 +2084,11 @@ function bindUI() {
           from: [8 + Math.random() * 84, 8 + Math.random() * 84],
           to: [8 + Math.random() * 84, 8 + Math.random() * 84],
           time: null, desc: '', created: Date.now() + i, ar: 0.5625,
-          marks: [], src: null, blob: null
+          marks: [], src: null, blob: null, synthetic: true
         });
       }
       sortLineups();
+      STRESS_N = n;
       toast('Debug stress: ' + n + ' synthetic lineups (in memory only).');
     }
   }
@@ -2083,6 +2103,7 @@ function bindUI() {
     $('#saveBtn').title = 'Download a zip with data/lineups.json, data/labels.json and the images';
     $('#saveDl').hidden = true;
   }
+  applyStressLock(STRESS_N);
 })();
 
 })();
