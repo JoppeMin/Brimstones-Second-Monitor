@@ -373,7 +373,7 @@
   "text": "A Site",
   "x": 91.8,
   "y": 43.2,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx9iwu3qd7aj",
@@ -381,7 +381,7 @@
   "text": "Attacker Spawn",
   "x": 49.1,
   "y": 91,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx9ix2xiww3l",
@@ -389,7 +389,7 @@
   "text": "B Site",
   "x": 12,
   "y": 30.3,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx9iwoag3nh1",
@@ -397,7 +397,7 @@
   "text": "Defender Spawn",
   "x": 51.1,
   "y": 10.1,
-  "fromFile": false
+  "fromFile": true
  },
  {
   "id": "gmx8ugm2i9qfu",
