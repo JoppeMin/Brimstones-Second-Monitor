@@ -24,8 +24,8 @@
 .mk{animation:mkpulseSoft 2.2s ease-in-out infinite}
 
 /* Auto-rotation is instant; manual R gets the 200ms transition. */
-.maproot{transition:none}
-.maproot.rotating{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+.maprot{transition:none}
+.maprot.rotating{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
 #keepRot[aria-pressed="true"]{color:var(--acc2);border-color:var(--accLine);background:var(--accSoft)}
 
 /* Map change: a quiet fade-in, not a dip to grey. */

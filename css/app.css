@@ -551,10 +551,15 @@ main:not(.page){
 
 /* ===== map SVG ===== */
 .maproot{
-  transform:rotate(var(--rot,0deg));
-  transform-origin:50px 50px;
-  transition:transform 200ms cubic-bezier(.2,.8,.2,1);
+  /* rotation now lives on the HTML .maprot wrapper, not this SVG group */
 }
+.maprot{
+  position:absolute;inset:0;z-index:0;
+  transform:rotate(var(--rot,0deg));
+  transform-origin:50% 50%;
+  transition:none;
+}
+.maprot.rotating{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
 .ln{transition:opacity 140ms cubic-bezier(.2,.8,.2,1)}
 .ln .vis{
   fill:none;

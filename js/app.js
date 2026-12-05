@@ -188,8 +188,8 @@ function shownList() {
 /* =====================================================================
    5. MAP VIEW
    ===================================================================== */
-const MAIN_CAM = new Camera($('#map'), { rot: S.rot });
-const FORM_CAM = new Camera($('#fSvg'), { rot: S.rot });
+const MAIN_CAM = new Camera($('#map'), { rot: S.rot, screenRot: true });
+const FORM_CAM = new Camera($('#fSvg'), { rot: S.rot, screenRot: false });
 const VB = MAIN_CAM.view;
 VB.target = 100;
 
@@ -1879,7 +1879,7 @@ function bindUI() {
   }
   function zoomAt(clientX, clientY, factor) {
     const p = MAIN_CAM.fromScreen(clientX, clientY);
-    const q = MAIN_CAM.rotatePoint(p.x, p.y);
+    const q = p;
     const c = MAIN_CAM.view;
     const w = clamp(c.w * factor, 12.5, 100);
     const k = w / c.w;

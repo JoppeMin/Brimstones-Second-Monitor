@@ -6,6 +6,14 @@
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const norm = d => ((d % 360) + 360) % 360;
+function rotateScreen(x, y, rot, rect) {
+  if (!rot) return { x, y };
+  const a = rot * Math.PI / 180;
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = x - cx, dy = y - cy;
+  return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
+}
 
 export class Camera {
   constructor(svg, opts = {}) {
@@ -13,6 +21,7 @@ export class Camera {
     this.view = { x: opts.x || 0, y: opts.y || 0, w: opts.w || 100 };
     this.committed = { ...this.view };
     this.rot = norm(opts.rot || 0);
+    this.screenRot = opts.screenRot !== false;
     this.rect = svg.getBoundingClientRect();
     this.gesture = false;
     this.timer = 0;
@@ -39,6 +48,11 @@ export class Camera {
   }
   toScreen(x, y) {
     if (!this.rect) this.measure();
+    if (this.screenRot) {
+      const sx = this.rect.left + (x - this.view.x) / this.view.w * this.rect.width;
+      const sy = this.rect.top + (y - this.view.y) / this.view.w * this.rect.height;
+      return rotateScreen(sx, sy, this.rot, this.rect);
+    }
     const q = this.rotatePoint(x, y);
     return {
       x: this.rect.left + (q.x - this.view.x) / this.view.w * this.rect.width,
@@ -47,6 +61,13 @@ export class Camera {
   }
   fromScreen(clientX, clientY) {
     if (!this.rect) this.measure();
+    if (this.screenRot) {
+      const p = rotateScreen(clientX, clientY, -this.rot, this.rect);
+      return {
+        x: this.view.x + (p.x - this.rect.left) / this.rect.width * this.view.w,
+        y: this.view.y + (p.y - this.rect.top) / this.rect.height * this.view.w
+      };
+    }
     const qx = this.view.x + (clientX - this.rect.left) / this.rect.width * this.view.w;
     const qy = this.view.y + (clientY - this.rect.top) / this.rect.height * this.view.w;
     return this.unrotatePoint(qx, qy);
@@ -102,7 +123,7 @@ export class Camera {
   }
   zoomAt(clientX, clientY, factor) {
     const p = this.fromScreen(clientX, clientY);
-    const q = this.rotatePoint(p.x, p.y);
+    const q = this.screenRot ? p : this.rotatePoint(p.x, p.y);
     const c = this.view;
     const w = clamp(c.w * factor, 12.5, 100);
     const k = w / c.w;
@@ -116,7 +137,7 @@ export class Camera {
   setRot(deg, { animate = false } = {}) {
     this.rot = norm(deg);
     document.documentElement.style.setProperty('--rot', this.rot + 'deg');
-    const root = this.svg && this.svg.id === 'map' ? document.querySelector('#map .maproot') : null;
+    const root = this.svg && this.svg.id === 'map' ? document.querySelector('#mapRot') : null;
     if (root) {
       if (animate) {
         root.classList.add('rotating');
