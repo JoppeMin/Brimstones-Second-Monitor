@@ -43,6 +43,13 @@
 }
 .shot-hint b{color:var(--ink)}
 
+/* Build number (git commit count), bottom-right, no label. */
+.ver{
+  position:fixed;right:6px;bottom:3px;z-index:60;
+  font:10px/1 var(--mono);color:var(--mut);opacity:.4;
+  pointer-events:none;user-select:none;
+}
+
 /* Panel screenshot appears immediately after its first paint. */
 .shotbox canvas{opacity:0}
 .shotbox canvas.on{opacity:1}
