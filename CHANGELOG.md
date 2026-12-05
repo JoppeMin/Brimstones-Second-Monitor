@@ -2,7 +2,11 @@
 
 ## 2026-12-05 — Branding, reference-point naming, whole-app performance check
 
-- Site title and wordmark renamed to **Lineup Larry's Lair**; tests page title and README title match.
+- Site title and wordmark renamed to **LINEUP LARRY'S LAIR**; the browser title, tests page title,
+  README title and wordmark are all caps, with the wordmark using one font/size.
+- Added a faint Lineup Larry character at the left (560×999 WebP, 63 KB, **5.5% opacity**; 4% on
+  mobile). It sits above the stage/panel but below the top bar, ignores pointer events, and is
+  `aria-hidden`.
 - Quiz labels: “lineup point” and “arrow end” are both now **reference point**. The reference point
   is still where the first red arrow would end, but the arrow/marks are hidden until the result.
 - Whole-app performance measured on Chrome 158 headless GPU at 1440×900:

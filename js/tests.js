@@ -112,4 +112,4 @@ const sum = document.createElement('div');
 sum.className = 'testsum';
 sum.textContent = pass + ' passed, ' + fail + ' failed';
 out.appendChild(sum);
-document.title = (fail ? 'FAIL ' : 'PASS ') + '— Lineup Larry\'s Lair tests';
+document.title = (fail ? 'FAIL ' : 'PASS ') + '— LINEUP LARRY\'S LAIR TESTS';

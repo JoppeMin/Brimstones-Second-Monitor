@@ -1,4 +1,4 @@
-# Lineup Larry's Lair
+# LINEUP LARRY'S LAIR
 
 A single-file lineup reference for Brimstone mollies, built for a second monitor while you play.
 No build step, no dependencies, no backend.
