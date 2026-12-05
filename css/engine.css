@@ -23,6 +23,9 @@
 .maproot.map-in{animation:mapin 220ms cubic-bezier(.2,.8,.2,1)}
 .mapbox.map-switch #map{opacity:1}
 
+/* Bulk dim/restore snaps; the few hot/active/pinned lines keep their fade. */
+.lines.bulk .ln:not(.on):not(.pin):not(.hot){transition:none}
+
 /* Panel screenshot fades in after its first paint. */
 .shotbox canvas{opacity:0;transition:opacity 120ms cubic-bezier(.2,.8,.2,1)}
 .shotbox canvas.on{opacity:1}

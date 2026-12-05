@@ -60,8 +60,8 @@ let lastPick = null;
 let renderQueued = false;
 let mkKey = '';
 let ptrPending = false, ptrX = 0, ptrY = 0, pointerActive = false;
-let focusState = '', labelState = '', filterState = '';
-const mapNodes = { lines: [], spots: [], labels: null, focus: null, ring: null, filterBar: null, filterText: null };
+let focusState = '', labelState = '', filterState = '', lastBulkKey = null;
+const mapNodes = { lines: [], spots: [], labels: null, focus: null, ring: null, filterBar: null, filterText: null, linesGroup: null, labelsGroup: null };
 const lnState = new Map();
 const spotState = new Map();
 const geo = { spots: [], lines: [], ready: false };
@@ -338,7 +338,14 @@ function setHoverPick(p) {
   }
   if (!S.sel) {
     if (nextSpot) {
-      S.preview = nextSpot.pick.c.items[0].id;
+      const want = nextSpot.pick.c.items[0].id;
+      const spotKey = nextSpot.kind + ':' + nextSpot.ci;
+      hoverTimer = setTimeout(() => {
+        if (!S.sel && S.hoverSpot && (S.hoverSpot.kind + ':' + S.hoverSpot.ci) === spotKey) {
+          S.preview = want;
+          scheduleRender();
+        }
+      }, 80);
     } else if (nextLine) {
       const want = nextLine;
       hoverTimer = setTimeout(() => {
@@ -372,7 +379,9 @@ function applyVB() {
   if (svg && svg.setAttribute) svg.setAttribute('viewBox', VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.w);
   const rz = $('#rz');
   if (rz) rz.style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
-  cacheGeom();
+  /* Lazy: the next pick() recomputes from the final transform. Caching 900+
+     projected points on every pan/zoom frame was the remaining long task. */
+  geo.ready = false;
 }
 function resetVB() { VB.x = 0; VB.y = 0; VB.w = 100; VB.target = 100; applyVB(); }
 function invRot(p) {
@@ -381,12 +390,32 @@ function invRot(p) {
   const dx = p[0] - 50, dy = p[1] - 50;
   return [50 + dx * Math.cos(a) - dy * Math.sin(a), 50 + dx * Math.sin(a) + dy * Math.cos(a)];
 }
-function setRot(delta) {
-  S.rot = ((S.rot + delta) % 360 + 360) % 360;
+function applyRot(deg) {
+  S.rot = ((deg % 360) + 360) % 360;
   try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ }
   document.documentElement.style.setProperty('--rot', S.rot + 'deg');
-  setTimeout(cacheGeom, 220);
+  geo.ready = false;
   if (location.hash === '#add') drawForm();
+}
+function setRot(delta) { applyRot(S.rot + delta); }
+/* Pick the quarter-turn that puts the map's Attacker Spawn label closest to
+   the bottom centre. Returns null when the map has no such label. */
+function attackerBottomRot(mapId) {
+  const lb = LABELS.find(l => l.map === mapId && /attacker\s+spawn/i.test(l.text));
+  if (!lb) return null;
+  const x = lb.x - 50, y = lb.y - 50;
+  let best = 0, bestY = -1e9, bestX = 1e9;
+  for (const deg of [0, 90, 180, 270]) {
+    const a = deg * Math.PI / 180;
+    const yy = x * Math.sin(a) + y * Math.cos(a);
+    const xx = x * Math.cos(a) - y * Math.sin(a);
+    if (yy > bestY + 0.01 || (Math.abs(yy - bestY) <= 0.01 && Math.abs(xx) < bestX)) {
+      bestY = yy;
+      bestX = Math.abs(xx);
+      best = deg;
+    }
+  }
+  return best;
 }
 function drawMap() {
   if (DEBUG) dbgTick('drawMap');
@@ -403,6 +432,8 @@ function drawMap() {
   mapNodes.lines = $$('#map .ln');
   mapNodes.spots = $$('#map .spot');
   mapNodes.labels = $('#map .labels');
+  mapNodes.labelsGroup = mapNodes.labels;
+  mapNodes.linesGroup = $('#map .lines');
   mapNodes.focus = $('#map .focus');
   mapNodes.ring = mapNodes.focus ? mapNodes.focus.querySelector('circle') : null;
   mapNodes.filterBar = $('#filterBar');
@@ -412,6 +443,7 @@ function drawMap() {
   focusState = '';
   labelState = '';
   filterState = '';
+  lastBulkKey = null;
   applyVB();
   render();
 }
@@ -426,6 +458,18 @@ function render() {
   const hs = S.hoverSpot;
   const hoverCluster = hs ? spotCluster(hs.kind, hs.ci) : null;
   const hoverIds = hoverCluster ? new Set(hoverCluster.items.map(l => l.id)) : null;
+  /* Bulk dim/restore is a group-level change: let those lines snap instead of
+     spinning 300+ individual opacity transitions. The hot/active/pinned lines
+     still get their normal fade. */
+  const bulkKey = hs ? 'S' + hs.kind + hs.ci : (lock ? 'L' + lock.kind + lock.id : '');
+  if (bulkKey !== lastBulkKey) {
+    lastBulkKey = bulkKey;
+    const lg = mapNodes.linesGroup;
+    if (lg) {
+      lg.classList.add('bulk');
+      requestAnimationFrame(() => lg.classList.remove('bulk'));
+    }
+  }
   mapNodes.lines.forEach(g => {
     const id = g.dataset.l;
     const isPin = id === S.sel;
@@ -565,7 +609,10 @@ function drawShot() {
     empty.innerHTML = VIS.length
       ? '<div><b>Hover a line or spot</b> to see its reference shot.</div>'
       : '<div><b>No lineups on ' + esc(MAPS[S.map].name) + ' yet.</b><br><br><button class="btn primary sm" data-add>+ Add one</button></div>';
-    $('#pmeta').innerHTML = '';
+    if (pmeta) {
+      pmeta.innerHTML = '';
+      pmeta.dataset.meta = '';
+    }
     return;
   }
   empty.hidden = true;
@@ -580,7 +627,11 @@ function drawShot() {
   else tm.hidden = true;
   if (l.desc) { dsc.textContent = l.desc; dsc.hidden = false; }
   else dsc.hidden = true;
-  $('#pmeta').innerHTML = metaHtml(l);
+  const mkMeta = l.stance + '|' + (OWNER ? 1 : 0);
+  if (pmeta && pmeta.dataset.meta !== mkMeta) {
+    pmeta.dataset.meta = mkMeta;
+    pmeta.innerHTML = metaHtml(l);
+  }
   drawDetail(l);
   drawPanelImage(l);
 }
@@ -671,6 +722,7 @@ function clearFilter() {
 }
 function lockSpot(p) {
   if (!p || !p.c) return;
+  clearTimeout(hoverTimer);
   const c = p.c, kind = p.kind2, first = c.items[0].id;
   const same = S.filter && S.filter.kind === kind && S.filter.id === first;
   if (same) {
@@ -739,6 +791,8 @@ function setMap(id) {
   S.hover = null; S.hoverSpot = null; S.labelsFaint = false;
   S.sel = null; S.preview = null;
   S.filter = null; S.selLabel = null;
+  const auto = attackerBottomRot(id);
+  if (auto != null) applyRot(auto);
   resetVB();
   clearHover();
   const box = $('#mapbox');
@@ -1790,10 +1844,10 @@ function bindUI() {
   });
   svg.addEventListener('pointercancel', () => { drag = null; mapbox.classList.remove('drag'); });
   if ('ResizeObserver' in window) {
-    new ResizeObserver(() => cacheGeom()).observe(mapbox);
+    new ResizeObserver(() => { geo.ready = false; }).observe(mapbox);
   }
   svg.addEventListener('transitionend', e => {
-    if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) cacheGeom();
+    if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) geo.ready = false;
   });
 
   $('#zi').addEventListener('click', () => zoomAt([50, 50], 0.7));
@@ -1837,7 +1891,12 @@ function bindUI() {
         del.textContent = 'Confirm';
         del.classList.add('on', 'confirm');
         clearTimeout(delTimer);
-        delTimer = setTimeout(() => { delArm = null; drawShot(); }, 3000);
+        delTimer = setTimeout(() => {
+          delArm = null;
+          const pm = $('#pmeta');
+          if (pm) pm.dataset.meta = '';
+          drawShot();
+        }, 3000);
       } else {
         delArm = null;
         removeLineup(l);

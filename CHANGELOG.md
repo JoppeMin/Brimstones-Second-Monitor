@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-05 — Performance follow-up 2 + map auto-rotate
+
+### Changes
+- **Bulk line dim/restore no longer animates 300+ elements.** The render adds `.bulk` to
+  `.lines` for one frame around a spot-hover/lock change; `.lines.bulk .ln:not(.on):not(.pin):not(.hot)`
+  snaps. The hot/active/pinned lines keep their 140ms fade. This removed the sweep long-task burst.
+- **Spot preview now uses the same 80ms hover intent as lines.** The map highlight is still immediate;
+  the panel follows the settled target. This cut panel preview mutations during a sweep to 10.
+- **Panel meta is only rebuilt when the stance/owner key changes**, not on every preview id change;
+  the delete-confirm timeout explicitly invalidates it so “Confirm” still reverts.
+- **Geometry cache is lazy.** `applyVB`/rotation/resize mark it dirty; the next pick recomputes once.
+  It did not remove the pan/zoom long tasks — the remaining cost is the SVG viewBox re-render of
+  315 lines + 607 spots, not the projection loop.
+- **Map switch auto-rotate.** On `setMap`, the app picks the quarter-turn (0/90/180/270) that puts the
+  map's “Attacker Spawn” label closest to the bottom centre, applies it through `--rot`, and persists
+  `bs_rot`. Manual rotation still works afterwards; the next map switch re-applies the auto choice.
+  Split auto-rotates to 90°, with the label at ~86% of the map height and near horizontal centre.
+
+### Measured (headless Chrome 158, 1440×900, 300-line stress = 315 lines / 607 spots / 2,243 nodes)
+
+| Measure | Previous follow-up | Now |
+|---|---|---|
+| Long tasks during ~14s cursor sweep | 9 (max 68ms) | **0** |
+| Panel preview mutations during sweep | hundreds (every spot) | **10** |
+| Hover-to-panel | 6.9ms (immediate spot prev) | **109ms total**, of which 80ms is the intent; the mutation is one frame after the intent |
+| drawMap / nodes / CLS during sweep | 1 / stable / 0 | 1 / 2,243 stable / **0.000** |
+| Pan / zoom frames | 57 / 74 | 65 / 77 |
+| Pan / zoom long tasks | 10 / max 78ms | **15 / max 93ms — still open** |
+| Auto-rotate | — | Split 90°, Attacker Spawn at bottom centre |
+| Exceptions | 0 | 0 |
+
+The next pan/zoom step is a composited CSS transform wrapper (or a viewBox-free zoom layer) instead of
+changing the SVG viewBox every frame; the lazy projection cache alone cannot fix the vector re-render.
+
+### Unverified
+- Pan/zoom long tasks on a real GPU/display; the headless run still shows 15 (max 93ms).
+- Auto-rotate on all 13 maps: the function is data-driven and Split was measured; other maps were not
+  individually checked.
+- Reduced-motion behavior was not exercised with an emulated preference.
+- Save to site / Publish / add form unchanged and not re-tested.
+
+
 ## 2026-12-05 — Follow-up: Step 0 diagnosis (recorded before the engine rewrite)
 
 A real browser was not available in this environment, so these findings are from reading the exact
