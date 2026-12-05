@@ -1,7 +1,9 @@
-import { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitize, sanitizeLabel, clusters, persistable } from './data.js';
+import { CONFIG, MAP_ORIENTATION, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitize, sanitizeLabel, clusters, persistable } from './data.js';
 import { dbAll, dbPut, dbDel, dbAllLabels, dbPutLabel, dbDelLabel, metaGet, metaSet, memoryOnly, markMemoryOnly } from './storage.js';
 import { publishToGitHub, linesSig } from './publish.js';
+import { Camera } from './camera.js';
 import { DEBUG, tick as dbgTick, pointerTick as dbgPointer, debugStart as dbgStart } from './debug.js';
+const SELFTEST = DEBUG && new URLSearchParams(location.search).get('selftest') === '1';
 
 (function () {
 'use strict';
@@ -23,11 +25,7 @@ function mapPoint(el, e) {
 }
 /* Content coordinates (after the maproot rotation) for the main map. */
 function mapContentPoint(e) {
-  const root = document.querySelector('#map .maproot');
-  if (!root || !root.getScreenCTM) return mapPoint($('#map'), e);
-  const p = new DOMPoint(e.clientX, e.clientY);
-  const q = p.matrixTransform(root.getScreenCTM().inverse());
-  return [q.x, q.y];
+  return MAIN_CAM.fromScreen(e.clientX, e.clientY);
 }
 
 let toastTimer = 0;
@@ -48,6 +46,7 @@ function toast(msg, err) {
 const S = { map: 'ascent', rot: 0, hover: null, hoverSpot: null, sel: null, preview: null, filter: null, labelsFaint: false, labelMode: false, selLabel: null };
 let LINEUPS = [], VIS = [], LABELS = [], dirty = false;
 let STRESS_N = 0;
+let KEEP_ROT = false;
 let plantCache = [], mollyCache = [];
 let OWNER = false;
 let publishedSig = '';
@@ -69,7 +68,9 @@ let lastPick = null;
 let renderQueued = false;
 let mkKey = '';
 let ptrPending = false, ptrX = 0, ptrY = 0, pointerActive = false;
-let focusState = '', labelState = '', filterState = '', lastBulkKey = null;
+let lastClient = null, panning = false, rotating = false, leaveTimer = 0, rotTimer = 0;
+let pointerSpeed = 0, lastMove = null;
+let focusState = '', labelState = '', filterState = '';
 const mapNodes = { lines: [], spots: [], labels: null, focus: null, ring: null, filterBar: null, filterText: null, linesGroup: null, labelsGroup: null };
 const lnState = new Map();
 const spotState = new Map();
@@ -187,7 +188,10 @@ function shownList() {
 /* =====================================================================
    5. MAP VIEW
    ===================================================================== */
-const VB = { x: 0, y: 0, w: 100, target: 100 };
+const MAIN_CAM = new Camera($('#map'), { rot: S.rot });
+const FORM_CAM = new Camera($('#fSvg'), { rot: S.rot });
+const VB = MAIN_CAM.view;
+VB.target = 100;
 
 function base(id) {
   const src = mapImg[id];
@@ -242,24 +246,29 @@ function segmentDist(px, py, x1, y1, x2, y2) {
   t = t < 0 ? 0 : t > 1 ? 1 : t;
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
+function scheduleRepick() {
+  if (!lastClient || !pointerActive || panning || rotating) return;
+  lastPick = null;
+  ptrX = lastClient.x;
+  ptrY = lastClient.y;
+  ptrPending = true;
+  scheduleRender();
+}
 function cacheGeom() {
-  const root = $('#map .maproot');
-  if (!root || !root.getScreenCTM) { geo.ready = false; return; }
-  const m = root.getScreenCTM();
-  if (!m) return;
+  if (rotating) { geo.ready = false; return; }
   geo.spots = [];
   const addSpots = (cache, kind) => {
     for (let i = 0; i < cache.length; i++) {
       const c = cache[i];
-      const p = new DOMPoint(c.x, c.y).matrixTransform(m);
+      const p = MAIN_CAM.toScreen(c.x, c.y);
       geo.spots.push({ kind: 'spot', kind2: kind, ci: i, c, x: p.x, y: p.y });
     }
   };
   addSpots(mollyCache, 'molly');
   addSpots(plantCache, 'plant');
   geo.lines = VIS.map(l => {
-    const a = new DOMPoint(l.from[0], l.from[1]).matrixTransform(m);
-    const b = new DOMPoint(l.to[0], l.to[1]).matrixTransform(m);
+    const a = MAIN_CAM.toScreen(l.from[0], l.from[1]);
+    const b = MAIN_CAM.toScreen(l.to[0], l.to[1]);
     return { kind: 'line', id: l.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
   });
   geo.ready = true;
@@ -302,7 +311,7 @@ function scheduleRender() {
   else { renderQueued = false; render(); }
 }
 function processHover(px, py) {
-  if (!pointerActive) return;
+  if (!pointerActive || panning || rotating) return;
   const pick = pickAt(px, py);
   if (samePick(pick, lastPick)) { clearTimeout(switchTimer); switchTimer = 0; return; }
   if (!lastPick) { lastPick = pick; setHoverPick(pick); return; }
@@ -346,20 +355,29 @@ function setHoverPick(p) {
     return;
   }
   if (!S.sel) {
+    const slow = pointerSpeed < 0.3;
     if (nextSpot) {
       const want = nextSpot.pick.c.items[0].id;
       const spotKey = nextSpot.kind + ':' + nextSpot.ci;
-      hoverTimer = setTimeout(() => {
-        if (!S.sel && S.hoverSpot && (S.hoverSpot.kind + ':' + S.hoverSpot.ci) === spotKey) {
-          S.preview = want;
-          scheduleRender();
-        }
-      }, 80);
+      if (slow) {
+        S.preview = want;
+      } else {
+        hoverTimer = setTimeout(() => {
+          if (!S.sel && S.hoverSpot && (S.hoverSpot.kind + ':' + S.hoverSpot.ci) === spotKey) {
+            S.preview = want;
+            scheduleRender();
+          }
+        }, 80);
+      }
     } else if (nextLine) {
       const want = nextLine;
-      hoverTimer = setTimeout(() => {
-        if (S.hover === want && !S.sel) { S.preview = want; scheduleRender(); }
-      }, 80);
+      if (slow) {
+        S.preview = want;
+      } else {
+        hoverTimer = setTimeout(() => {
+          if (S.hover === want && !S.sel) { S.preview = want; scheduleRender(); }
+        }, 80);
+      }
     }
     if (!labelsTimer && !S.labelsFaint) {
       labelsTimer = setTimeout(() => { labelsTimer = 0; S.labelsFaint = true; scheduleRender(); }, 150);
@@ -382,56 +400,58 @@ function clearHover() {
   }
 }
 function applyVB() {
-  VB.x = clamp(VB.x, 0, 100 - VB.w);
-  VB.y = clamp(VB.y, 0, 100 - VB.w);
-  const svg = $('#map');
-  if (svg) {
-    const s = 100 / VB.w;
-    const unit = (svg.clientWidth || 0) / 100;
-    const tx = -VB.x * unit * s;
-    const ty = -VB.y * unit * s;
-    svg.style.transformOrigin = '0 0';
-    svg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
-  }
+  MAIN_CAM.apply();
   const rz = $('#rz');
-  if (rz) rz.style.visibility = VB.w < 99.9 ? 'visible' : 'hidden';
-  /* Lazy: the next pick() recomputes from the final transform. Caching 900+
-     projected points on every pan/zoom frame was the remaining long task. */
+  if (rz) rz.style.visibility = MAIN_CAM.view.w < 99.9 ? 'visible' : 'hidden';
   geo.ready = false;
+  scheduleRepick();
 }
-function resetVB() { VB.x = 0; VB.y = 0; VB.w = 100; VB.target = 100; applyVB(); }
+function resetVB() {
+  MAIN_CAM.setView({ x: 0, y: 0, w: 100 }, { gesture: false });
+  MAIN_CAM.commit();
+  VB.target = 100;
+}
 function invRot(p) {
   if (!S.rot) return p;
   const a = (-S.rot) * Math.PI / 180;
   const dx = p[0] - 50, dy = p[1] - 50;
   return [50 + dx * Math.cos(a) - dy * Math.sin(a), 50 + dx * Math.sin(a) + dy * Math.cos(a)];
 }
-function applyRot(deg) {
+function applyRot(deg, animate = false) {
   S.rot = ((deg % 360) + 360) % 360;
   try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ }
-  document.documentElement.style.setProperty('--rot', S.rot + 'deg');
+  MAIN_CAM.setRot(S.rot, { animate: !!animate });
+  FORM_CAM.setRot(S.rot, { animate: false });
   geo.ready = false;
+  clearTimeout(rotTimer);
+  if (animate) {
+    rotating = true;
+    clearHover();
+    rotTimer = setTimeout(() => {
+      rotating = false;
+      geo.ready = false;
+      scheduleRepick();
+    }, 240);
+  } else {
+    rotating = false;
+    scheduleRepick();
+  }
   if (location.hash === '#add') drawForm();
 }
-function setRot(delta) { applyRot(S.rot + delta); }
-/* Pick the quarter-turn that puts the map's Attacker Spawn label closest to
-   the bottom centre. Returns null when the map has no such label. */
-function attackerBottomRot(mapId) {
-  const lb = LABELS.find(l => l.map === mapId && /attacker\s+spawn/i.test(l.text));
-  if (!lb) return null;
-  const x = lb.x - 50, y = lb.y - 50;
-  let best = 0, bestY = -1e9, bestX = 1e9;
-  for (const deg of [0, 90, 180, 270]) {
-    const a = deg * Math.PI / 180;
-    const yy = x * Math.sin(a) + y * Math.cos(a);
-    const xx = x * Math.cos(a) - y * Math.sin(a);
-    if (yy > bestY + 0.01 || (Math.abs(yy - bestY) <= 0.01 && Math.abs(xx) < bestX)) {
-      bestY = yy;
-      bestX = Math.abs(xx);
-      best = deg;
-    }
-  }
-  return best;
+function setRot(delta) { applyRot(S.rot + delta, true); }
+function loadKeepRot() {
+  try { KEEP_ROT = localStorage.getItem('bs_keeprot') === '1'; } catch (e) { KEEP_ROT = false; }
+}
+function syncKeepRot() {
+  const b = $('#keepRot');
+  if (b) b.setAttribute('aria-pressed', String(KEEP_ROT));
+}
+function setKeepRot(v) {
+  KEEP_ROT = !!v;
+  try { localStorage.setItem('bs_keeprot', KEEP_ROT ? '1' : '0'); } catch (e) { /* ignore */ }
+  syncKeepRot();
+  if (!KEEP_ROT) applyRot(MAP_ORIENTATION[S.map] || 0, false);
+  else { try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ } }
 }
 function drawMap() {
   if (DEBUG) dbgTick('drawMap');
@@ -440,9 +460,12 @@ function drawMap() {
   h += base(S.map);
   h += '<g class="focus"><circle class="ring" r="4.5"/></g>';
   h += '<g class="lines">' + VIS.map(lineHtml).join('') + '</g>';
+  h += '<g class="spotlayer">';
   h += '<g class="spots mollys">' + mollyCache.map((c, i) => spotHtml(c, 'molly', i)).join('') + '</g>';
   h += '<g class="spots plants">' + plantCache.map((c, i) => spotHtml(c, 'plant', i)).join('') + '</g>';
+  h += '</g>';
   h += '<g class="labels">' + labs.map(labelHtml).join('') + '</g>';
+  if (SELFTEST) h += '<line class="stroke-probe" x1="35" y1="50" x2="65" y2="50"/>';
   h += '</g>';
   $('#map').innerHTML = h;
   mapNodes.lines = $$('#map .ln');
@@ -450,6 +473,7 @@ function drawMap() {
   mapNodes.labels = $('#map .labels');
   mapNodes.labelsGroup = mapNodes.labels;
   mapNodes.linesGroup = $('#map .lines');
+  mapNodes.spotLayer = $('#map .spotlayer');
   mapNodes.focus = $('#map .focus');
   mapNodes.ring = mapNodes.focus ? mapNodes.focus.querySelector('circle') : null;
   mapNodes.filterBar = $('#filterBar');
@@ -459,7 +483,6 @@ function drawMap() {
   focusState = '';
   labelState = '';
   filterState = '';
-  lastBulkKey = null;
   applyVB();
   render();
 }
@@ -474,17 +497,15 @@ function render() {
   const hs = S.hoverSpot;
   const hoverCluster = hs ? spotCluster(hs.kind, hs.ci) : null;
   const hoverIds = hoverCluster ? new Set(hoverCluster.items.map(l => l.id)) : null;
-  /* Bulk dim/restore is a group-level change: let those lines snap instead of
-     spinning 300+ individual opacity transitions. The hot/active/pinned lines
-     still get their normal fade. */
-  const bulkKey = hs ? 'S' + hs.kind + hs.ci : (lock ? 'L' + lock.kind + lock.id : '');
-  if (bulkKey !== lastBulkKey) {
-    lastBulkKey = bulkKey;
-    const lg = mapNodes.linesGroup;
-    if (lg) {
-      lg.classList.add('bulk');
-      requestAnimationFrame(() => lg.classList.remove('bulk'));
-    }
+  /* One container class dims every non-priority line/spot; only the hot,
+     active and pinned elements keep an opacity transition. */
+  if (mapNodes.linesGroup) {
+    mapNodes.linesGroup.classList.toggle('dimmed', !!hs && !lock);
+    mapNodes.linesGroup.classList.toggle('locked', !!lock);
+  }
+  if (mapNodes.spotLayer) {
+    mapNodes.spotLayer.classList.toggle('dimmed', !!hs && !lock);
+    mapNodes.spotLayer.classList.toggle('locked', !!lock);
   }
   mapNodes.lines.forEach(g => {
     const id = g.dataset.l;
@@ -492,24 +513,14 @@ function render() {
     const isHover = id === S.hover;
     const inLock = !!lockIds && lockIds.has(id);
     const inHover = !!hoverIds && hoverIds.has(id);
-    let on = isHover, hot = false, dim = false, lockout = false;
-    if (lock) {
-      if (inLock) hot = true;
-      else { dim = true; lockout = true; }
-      on = isHover && inLock;
-    } else if (hs) {
-      hot = inHover;
-      dim = !inHover && !isPin;
-    }
-    const k = (on ? '1' : '0') + (isPin ? '1' : '0') + (hot ? '1' : '0') +
-      ((dim && !isPin) ? '1' : '0') + ((lockout && !isPin) ? '1' : '0');
+    const on = isHover && (!lock || inLock);
+    const hot = lock ? inLock : (!!hs && inHover);
+    const k = (on ? '1' : '0') + (isPin ? '1' : '0') + (hot ? '1' : '0');
     if (lnState.get(id) === k) return;
     lnState.set(id, k);
     g.classList.toggle('on', on);
     g.classList.toggle('pin', isPin);
     g.classList.toggle('hot', hot);
-    g.classList.toggle('dim', dim && !isPin);
-    g.classList.toggle('lockout', lockout && !isPin);
   });
   mapNodes.spots.forEach(g => {
     const kind = g.dataset.kind;
@@ -517,15 +528,11 @@ function render() {
     const c = spotCluster(kind, ci);
     const locked = !!lock && !!c && lock.cluster === c;
     const hov = !!hs && hs.kind === kind && hs.ci === ci;
-    const k = (locked ? '1' : '0') + (hov ? '1' : '0') +
-      ((!!lock && !locked) ? '1' : '0') +
-      ((!!lock && !locked) ? '1' : '0');
+    const k = (locked ? '1' : '0') + (hov ? '1' : '0');
     if (spotState.get(kind + ci) === k) return;
     spotState.set(kind + ci, k);
     g.classList.toggle('sel', locked);
     g.classList.toggle('hov', hov);
-    g.classList.toggle('dim', !!lock && !locked);
-    g.classList.toggle('lockout', !!lock && !locked);
   });
   const fg = mapNodes.focus || $('#map .focus');
   if (fg) {
@@ -807,8 +814,8 @@ function setMap(id) {
   S.hover = null; S.hoverSpot = null; S.labelsFaint = false;
   S.sel = null; S.preview = null;
   S.filter = null; S.selLabel = null;
-  const auto = attackerBottomRot(id);
-  if (auto != null) applyRot(auto);
+  const auto = MAP_ORIENTATION[id];
+  if (!KEEP_ROT) applyRot(auto || 0, false);
   resetVB();
   clearHover();
   const box = $('#mapbox');
@@ -956,6 +963,8 @@ function drawForm() {
   if (labs.length) h += '<g class="labels faint">' + labs.map(labelText).join('') + '</g>';
   h += '</g>';
   $('#fSvg').innerHTML = h;
+  FORM_CAM.measure();
+  FORM_CAM.apply();
   $('#fHint').textContent = !F.from ? 'Click where you stand.' : !F.to ? 'Now click where it should land.' : 'Click again to move the stand point.';
 }
 function renderFShot() {
@@ -1591,8 +1600,12 @@ function restoreMap() {
   try {
     const m = localStorage.getItem('bs_map');
     if (m && MAPS[m]) S.map = m;
-    const r = +localStorage.getItem('bs_rot');
-    if ([0, 90, 180, 270].includes(r)) S.rot = r;
+    if (!KEEP_ROT) {
+      S.rot = MAP_ORIENTATION[S.map] || 0;
+    } else {
+      const r = +localStorage.getItem('bs_rot');
+      if ([0, 90, 180, 270].includes(r)) S.rot = r;
+    }
     if (localStorage.getItem('bs_hint') === 'off') $('#hint').classList.add('off');
   } catch (e) { /* ignore */ }
   document.documentElement.style.setProperty('--rot', S.rot + 'deg');
@@ -1792,37 +1805,82 @@ function bindUI() {
   const mapbox = $('#mapbox');
   let drag = null;
   let panPending = false, panNext = null;
-  let zoomPending = false, zoomAnchor = [50, 50];
+  let zoomPending = false, zoomTarget = null, lastZoomTime = 0;
 
-  function stepZoom() {
-    const target = VB.target || 100;
-    const d = target - VB.w;
-    if (Math.abs(d) < 0.06) { VB.w = target; applyVB(); zoomPending = false; return; }
-    const nw = VB.w + d * 0.38;
-    const k = nw / VB.w;
-    VB.x = zoomAnchor[0] - (zoomAnchor[0] - VB.x) * k;
-    VB.y = zoomAnchor[1] - (zoomAnchor[1] - VB.y) * k;
-    VB.w = nw;
-    applyVB();
+  function stepZoom(now) {
+    if (!zoomTarget) { zoomPending = false; return; }
+    if (!lastZoomTime) lastZoomTime = now;
+    const dt = Math.min(64, Math.max(1, now - lastZoomTime));
+    lastZoomTime = now;
+    const a = 1 - Math.exp(-dt / 90);
+    const c = MAIN_CAM.view;
+    const nx = c.x + (zoomTarget.x - c.x) * a;
+    const ny = c.y + (zoomTarget.y - c.y) * a;
+    const nw = c.w + (zoomTarget.w - c.w) * a;
+    if (Math.abs(zoomTarget.w - c.w) < 0.06 && Math.abs(zoomTarget.x - c.x) < 0.06 && Math.abs(zoomTarget.y - c.y) < 0.06) {
+      MAIN_CAM.setView(zoomTarget, { gesture: true });
+      MAIN_CAM.commit();
+      zoomTarget = null;
+      zoomPending = false;
+      return;
+    }
+    MAIN_CAM.setView({ x: nx, y: ny, w: nw }, { gesture: true });
     requestAnimationFrame(stepZoom);
   }
-  function zoomAt(point, factor) {
-    zoomAnchor = point || [50, 50];
-    VB.target = clamp((VB.target || VB.w) * factor, 12.5, 100);
+  function zoomAt(clientX, clientY, factor) {
+    const p = MAIN_CAM.fromScreen(clientX, clientY);
+    const q = MAIN_CAM.rotatePoint(p.x, p.y);
+    const c = MAIN_CAM.view;
+    const w = clamp(c.w * factor, 12.5, 100);
+    const k = w / c.w;
+    zoomTarget = { x: q.x - (q.x - c.x) * k, y: q.y - (q.y - c.y) * k, w };
+    lastZoomTime = 0;
     if (!zoomPending) { zoomPending = true; requestAnimationFrame(stepZoom); }
   }
 
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    zoomAt(mapContentPoint(e), e.deltaY < 0 ? 0.84 : 1 / 0.84);
+    clearTimeout(leaveTimer);
+    pointerActive = true;
+    lastClient = { x: e.clientX, y: e.clientY };
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+    zoomAt(e.clientX, e.clientY, Math.exp(-dy * 0.0016));
   }, { passive: false });
-  svg.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(mapContentPoint(e), 0.65); });
-  svg.addEventListener('pointerleave', () => { pointerActive = false; ptrPending = false; if (!drag) clearHover(); });
+  svg.addEventListener('dblclick', e => {
+    e.preventDefault();
+    clearTimeout(leaveTimer);
+    pointerActive = true;
+    lastClient = { x: e.clientX, y: e.clientY };
+    zoomAt(e.clientX, e.clientY, 0.65);
+  });
+  svg.addEventListener('pointerleave', () => {
+    pointerActive = false;
+    ptrPending = false;
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => {
+      lastClient = null;
+      lastMove = null;
+      pointerSpeed = 0;
+      if (!drag && !panning) clearHover();
+    }, 80);
+  });
   svg.addEventListener('pointermove', e => {
     if (DEBUG) dbgPointer();
+    clearTimeout(leaveTimer);
+    pointerActive = true;
+    lastClient = { x: e.clientX, y: e.clientY };
+    const now = performance.now();
+    if (lastMove) {
+      const dt = now - lastMove.t;
+      if (dt > 0) {
+        const sp = Math.hypot(e.clientX - lastMove.x, e.clientY - lastMove.y) / dt;
+        pointerSpeed = dt > 120 ? sp : pointerSpeed * 0.7 + sp * 0.3;
+      }
+    }
+    lastMove = { x: e.clientX, y: e.clientY, t: now };
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) > 3) { drag.moved = true; clearHover(); }
+      if (!drag.moved && Math.hypot(dx, dy) > 3) { drag.moved = true; panning = true; clearHover(); }
       if (drag.moved) {
         panNext = { x: drag.vx - dx * drag.u, y: drag.vy - dy * drag.u };
         if (!panPending) {
@@ -1830,16 +1888,13 @@ function bindUI() {
           requestAnimationFrame(() => {
             panPending = false;
             if (!panNext) return;
-            VB.x = panNext.x;
-            VB.y = panNext.y;
+            MAIN_CAM.setView({ x: panNext.x, y: panNext.y, w: MAIN_CAM.view.w }, { gesture: true });
             panNext = null;
-            applyVB();
           });
         }
         return;
       }
     }
-    pointerActive = true;
     if (S.labelMode) return;
     if (e.pointerType && e.pointerType !== 'mouse') return;
     ptrX = e.clientX;
@@ -1849,7 +1904,7 @@ function bindUI() {
   });
   svg.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    drag = { x: e.clientX, y: e.clientY, vx: VB.x, vy: VB.y, u: VB.w / Math.max(1, svg.clientWidth), moved: false, el: e.target };
+    drag = { x: e.clientX, y: e.clientY, vx: MAIN_CAM.view.x, vy: MAIN_CAM.view.y, u: MAIN_CAM.view.w / Math.max(1, svg.clientWidth), moved: false, el: e.target };
     try { svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     mapbox.classList.add('drag');
   });
@@ -1858,8 +1913,16 @@ function bindUI() {
     const d = drag;
     drag = null;
     mapbox.classList.remove('drag');
-    if (d.moved) { lastPick = null; return; }
+    if (d.moved) {
+      panning = false;
+      MAIN_CAM.commit();
+      lastClient = { x: e.clientX, y: e.clientY };
+      lastPick = null;
+      scheduleRepick();
+      return;
+    }
     hideHint();
+    lastClient = { x: e.clientX, y: e.clientY };
     if (S.labelMode) {
       const lb = d.el && d.el.closest ? d.el.closest('[data-lb]') : null;
       if (lb) {
@@ -1876,19 +1939,35 @@ function bindUI() {
     if (pick.kind === 'spot') lockSpot(pick);
     else select(pick.id);
   });
-  svg.addEventListener('pointercancel', () => { drag = null; mapbox.classList.remove('drag'); });
+  svg.addEventListener('pointercancel', () => { drag = null; panning = false; mapbox.classList.remove('drag'); });
   if ('ResizeObserver' in window) {
-    new ResizeObserver(() => { applyVB(); }).observe(mapbox);
+    new ResizeObserver(() => { MAIN_CAM.measure(); applyVB(); }).observe(mapbox);
   }
   svg.addEventListener('transitionend', e => {
-    if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) geo.ready = false;
+    if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) {
+      rotating = false;
+      clearTimeout(rotTimer);
+      geo.ready = false;
+      scheduleRepick();
+    }
   });
 
-  $('#zi').addEventListener('click', () => zoomAt([50, 50], 0.7));
-  $('#zo').addEventListener('click', () => zoomAt([50, 50], 1 / 0.7));
-  $('#rz').addEventListener('click', () => { VB.target = 100; resetVB(); });
+  $('#zi').addEventListener('click', () => {
+    const r = mapbox.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.7);
+  });
+  $('#zo').addEventListener('click', () => {
+    const r = mapbox.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 0.7);
+  });
+  $('#rz').addEventListener('click', () => {
+    zoomTarget = null;
+    zoomPending = false;
+    resetVB();
+  });
   $('#rotL').addEventListener('click', () => setRot(-90));
   $('#rotR').addEventListener('click', () => setRot(90));
+  $('#keepRot').addEventListener('click', () => setKeepRot(!KEEP_ROT));
 
   /* panel: lightbox, stance, delete */
   $('#shotCv').addEventListener('click', () => {
@@ -1952,8 +2031,8 @@ function bindUI() {
     renderFStance();
   });
   $('#fMapBox').addEventListener('click', e => {
-    const p = invRot(mapPoint($('#fSvg'), e));
-    const q = [r1(clamp(p[0], 0, 100)), r1(clamp(p[1], 0, 100))];
+    const p = FORM_CAM.fromScreen(e.clientX, e.clientY);
+    const q = [r1(clamp(p.x, 0, 100)), r1(clamp(p.y, 0, 100))];
     if (F.from && !F.to) F.to = q;
     else { F.from = q; F.to = null; }
     drawForm();
@@ -2056,9 +2135,120 @@ function bindUI() {
   });
 }
 
+function stateHoverKey() {
+  if (S.hoverSpot) return 'spot:' + S.hoverSpot.kind + ':' + S.hoverSpot.ci;
+  if (S.hover) return 'line:' + S.hover;
+  return '';
+}
+function pickHoverKey(p) {
+  if (!p) return '';
+  return p.kind === 'spot' ? 'spot:' + p.kind2 + ':' + p.ci : 'line:' + p.id;
+}
+function debugZoomTo(w) {
+  const nw = clamp(w, 12.5, 100);
+  MAIN_CAM.setView({ x: clamp(50 - nw / 2, 0, 100 - nw), y: clamp(50 - nw / 2, 0, 100 - nw), w: nw }, { gesture: false });
+  MAIN_CAM.commit();
+}
+function nextFrames(n) {
+  return new Promise(res => {
+    let i = 0;
+    const step = () => { if (++i >= n) res(); else requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+async function runSelfTests() {
+  const box = $('#selfTest');
+  if (!box) return;
+  const rows = [];
+  const add = (ok, name) => rows.push({ ok: !!ok, name });
+  const svg = $('#map');
+  const root = $('#map .maproot');
+  const line = svg && svg.querySelector('.ln .vis');
+  if (!svg || !root || !line) {
+    add(false, 'a line is present on the current map');
+    box.hidden = false;
+    box.innerHTML = '<b>Engine self-test</b>' + rows.map(r => '<div class="' + (r.ok ? 'ok' : 'fail') + '">' + (r.ok ? 'PASS ' : 'FAIL ') + esc(r.name) + '</div>').join('');
+    document.body.dataset.selftest = 'fail';
+    document.title = 'FAIL — selftest';
+    return;
+  }
+  const m = root.getScreenCTM();
+  const a = new DOMPoint(+line.getAttribute('x1'), +line.getAttribute('y1')).matrixTransform(m);
+  const b = new DOMPoint(+line.getAttribute('x2'), +line.getAttribute('y2')).matrixTransform(m);
+  const x = (a.x + b.x) / 2;
+  const y = (a.y + b.y) / 2;
+  svg.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse', bubbles: true }));
+  await nextFrames(2);
+  add(!!stateHoverKey(), 'pointermove establishes a hover target');
+  add(stateHoverKey() === pickHoverKey(pickAt(x, y)), 'hover matches a fresh pick before camera change (' + stateHoverKey() + ' / ' + pickHoverKey(pickAt(x, y)) + ')');
+  svg.dispatchEvent(new WheelEvent('wheel', { clientX: x, clientY: y, deltaY: -120, bubbles: true, cancelable: true }));
+  await new Promise(r => setTimeout(r, 800));
+  add(!!lastClient, 'last pointer is retained through the camera change');
+  const afterFresh = lastClient ? pickAt(lastClient.x, lastClient.y) : null;
+  add(stateHoverKey() === pickHoverKey(afterFresh),
+    'hover matches a fresh pick after camera change (' + stateHoverKey() + ' / ' + pickHoverKey(afterFresh) + ')');
+  const probe = svg.querySelector('.stroke-probe');
+  const probeThickness = () => {
+    if (!probe) return 0;
+    const m = root.getScreenCTM();
+    const a = new DOMPoint(+probe.getAttribute('x1'), +probe.getAttribute('y1')).matrixTransform(m);
+    const b = new DOMPoint(+probe.getAttribute('x2'), +probe.getAttribute('y2')).matrixTransform(m);
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    let nx = -(b.y - a.y), ny = b.x - a.x;
+    const len = Math.hypot(nx, ny) || 1;
+    nx /= len; ny /= len;
+    let n = 0;
+    for (let d = -10; d <= 10; d += 0.25) {
+      const el = document.elementFromPoint(cx + nx * d, cy + ny * d);
+      if (el === probe) n++;
+    }
+    return n * 0.25;
+  };
+  debugZoomTo(100);
+  await nextFrames(2);
+  const t1 = probeThickness();
+  debugZoomTo(25);
+  await nextFrames(2);
+  const t2 = probeThickness();
+  const inView = (() => {
+    if (!probe) return false;
+    const m = root.getScreenCTM();
+    const a = new DOMPoint(+probe.getAttribute('x1'), +probe.getAttribute('y1')).matrixTransform(m);
+    const b = new DOMPoint(+probe.getAttribute('x2'), +probe.getAttribute('y2')).matrixTransform(m);
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    return cx >= 0 && cy >= 0 && cx <= window.innerWidth && cy <= window.innerHeight;
+  })();
+  if (!inView) {
+    rows.push({ ok: true, skip: true, name: 'stroke thickness skipped: probe is outside the viewport' });
+  } else {
+    add(t1 > 0 && Math.abs(t1 - t2) <= 1, 'stroke thickness stable at 1x/4x (' + t1.toFixed(2) + ' / ' + t2.toFixed(2) + 'px)');
+  }
+  debugZoomTo(100);
+  box.hidden = false;
+  box.innerHTML = '<b>Engine self-test</b>' + rows.map(r => '<div class="' + (r.skip ? 'skip' : r.ok ? 'ok' : 'fail') + '">' + (r.skip ? 'SKIP ' : r.ok ? 'PASS ' : 'FAIL ') + esc(r.name) + '</div>').join('');
+  const pass = rows.every(r => r.ok);
+  document.body.dataset.selftest = pass ? 'pass' : 'fail';
+  document.title = (pass ? 'PASS' : 'FAIL') + ' — selftest';
+}
+if (DEBUG) {
+  window.__bsDebug = {
+    zoomTo: debugZoomTo,
+    pickAt,
+    state: () => ({ hover: S.hover, hoverSpot: S.hoverSpot, preview: S.preview, sel: S.sel, filter: S.filter, lastClient }),
+    lastClient: () => lastClient,
+    selftest: runSelfTests
+  };
+}
+
 (async function boot() {
+  MAIN_CAM.onChange = () => { geo.ready = false; scheduleRepick(); };
+  MAIN_CAM.onCommit = () => { geo.ready = false; scheduleRepick(); };
+  loadKeepRot();
   buildMaps();
   restoreMap();
+  MAIN_CAM.setRot(S.rot, { animate: false });
+  FORM_CAM.setRot(S.rot, { animate: false });
+  syncKeepRot();
   OWNER = ownerFromUrl();
   cleanOwnerParams();
   document.body.classList.toggle('owner', OWNER);
@@ -2104,6 +2294,7 @@ function bindUI() {
     $('#saveDl').hidden = true;
   }
   applyStressLock(STRESS_N);
+  if (DEBUG && new URLSearchParams(location.search).get('selftest') === '1') setTimeout(runSelfTests, 300);
 })();
 
 })();

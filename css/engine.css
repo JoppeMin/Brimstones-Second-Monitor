@@ -8,23 +8,30 @@
 .ln.pin .vis{stroke-width:2.8px;opacity:1}
 .ln .glow{stroke-width:5px}
 
-/* Hover-spot dim is ~35%; a lock fades unrelated lines further. */
-.ln.dim{opacity:.35}
-.ln.lockout{opacity:.12;pointer-events:none}
-.spot.dim{opacity:.35}
-.spot.lockout{opacity:.12;pointer-events:none}
+/* One container class does the dimming; only hot/active/pinned animate. */
+.lines.dimmed .ln:not(.hot):not(.on):not(.pin){opacity:.35}
+.lines.locked .ln:not(.hot):not(.on):not(.pin){opacity:.12;pointer-events:none}
+.spotlayer.dimmed .spot:not(.hov):not(.sel){opacity:.35}
+.spotlayer.locked .spot:not(.hov):not(.sel){opacity:.12;pointer-events:none}
+.ln{transition:none}
+.ln .vis{transition:none}
+.ln.on .vis,.ln.hot .vis,.ln.pin .vis{transition:opacity 140ms var(--ease)}
+.spot{transition:none}
+.spot.hov,.spot.sel{transition:opacity 140ms var(--ease)}
 
 /* Soft arrow pulse: never drops below ~35%. */
 @keyframes mkpulseSoft{0%,100%{opacity:.35}50%{opacity:1}}
 .mk{animation:mkpulseSoft 2.2s ease-in-out infinite}
 
+/* Auto-rotation is instant; manual R gets the 200ms transition. */
+.maproot{transition:none}
+.maproot.rotating{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+#keepRot[aria-pressed="true"]{color:var(--acc2);border-color:var(--accLine);background:var(--accSoft)}
+
 /* Map change: a quiet fade-in, not a dip to grey. */
 @keyframes mapin{from{opacity:0}to{opacity:1}}
 .maproot.map-in{animation:mapin 220ms cubic-bezier(.2,.8,.2,1)}
 .mapbox.map-switch #map{opacity:1}
-
-/* Bulk dim/restore snaps; the few hot/active/pinned lines keep their fade. */
-.lines.bulk .ln:not(.on):not(.pin):not(.hot){transition:none}
 
 /* Panel screenshot fades in after its first paint. */
 .shotbox canvas{opacity:0;transition:opacity 120ms cubic-bezier(.2,.8,.2,1)}
@@ -46,6 +53,18 @@
 body.stress #saveBtn,body.stress #saveDl,body.stress #optImgs,body.stress #pubBtn{
   opacity:.45;cursor:not-allowed;
 }
+
+/* In-page self-test output and line-width probe */
+.self-test{
+  position:fixed;left:12px;bottom:44px;z-index:96;max-width:min(560px,calc(100vw - 24px));
+  padding:10px 12px;background:var(--surf);border:1px solid var(--line);border-radius:10px;
+  font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);box-shadow:var(--sh2);
+}
+.self-test b{display:block;margin-bottom:4px;font-family:var(--font)}
+.self-test .ok{color:var(--crouch)}
+.self-test .skip{color:var(--mut)}
+.self-test .fail{color:#ff8f86}
+.stroke-probe{stroke:transparent;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:stroke}
 
 @media(prefers-reduced-motion:reduce){
   .mk{animation:none}

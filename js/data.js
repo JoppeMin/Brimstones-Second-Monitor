@@ -142,10 +142,15 @@ function clusters(list, field, radius) {
   }
   return out;
 }
+const MAP_ORIENTATION = {
+  abyss: 90, ascent: 90, bind: 0, breeze: 0, corrode: 90, fracture: 0,
+  haven: 90, icebox: 270, lotus: 0, pearl: 0, split: 90, summit: 0, sunset: 0
+};
+
 function isSynthetic(l) {
   return !!(l && l.synthetic === true);
 }
 function persistable(list) {
   return (list || []).filter(l => !isSynthetic(l));
 }
-export { CONFIG, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitizeLabel, sanitize, clusters, isSynthetic, persistable };
+export { CONFIG, MAP_ORIENTATION, mapImg, MAPS, STANCE, ID_RE, SRC_RE, esc, clamp, r1, r4, uid, pt, cleanMarks, cleanText, cleanTime, sanitizeLabel, sanitize, clusters, isSynthetic, persistable };

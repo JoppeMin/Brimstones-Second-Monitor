@@ -1,4 +1,4 @@
-import { MAPS, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters, isSynthetic, persistable } from './data.js';
+import { MAPS, MAP_ORIENTATION, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters, isSynthetic, persistable } from './data.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -83,6 +83,13 @@ eq(persistable([realLine, fakeLine]).length, 1, 'persistable drops synthetic rec
 eq(persistable([realLine, fakeLine])[0].id, 'real', 'persistable keeps the real record');
 eq(persistable([fakeLine]).length, 0, 'persistable can be empty');
 eq(persistable(null).length, 0, 'persistable handles null');
+
+/* ---- per-map auto orientation table ---- */
+eq(MAP_ORIENTATION.split, 90, 'orientation split');
+eq(MAP_ORIENTATION.icebox, 270, 'orientation icebox');
+eq(MAP_ORIENTATION.bind, 0, 'orientation bind');
+eq(Object.keys(MAP_ORIENTATION).length, Object.keys(MAPS).length, 'orientation covers every map');
+eq(Object.keys(MAP_ORIENTATION).every(k => MAPS[k]), true, 'orientation keys are real maps');
 
 /* ---- summary ---- */
 const sum = document.createElement('div');
