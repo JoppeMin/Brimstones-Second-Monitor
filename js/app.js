@@ -56,7 +56,7 @@ let siteHandle = null;
 const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
 const shotImgs = new Map();
-const SHOT_CACHE_MAX = 24;
+const SHOT_CACHE_MAX = 8;
 let detailToken = 0, panelToken = 0;
 let shotKey = null;
 let lastPanel = { src: '', w: 0, h: 0, rev: 0 };
@@ -610,13 +610,15 @@ function metaHtml(l) {
 }
 function drawShot() {
   const l = preview();
+  const pinned = !!(S.sel && l && l.id === S.sel);
   const key = l ? [l.id, l.ar, l.stance, l.time, l.desc, l.rev || 0, l.src || '', OWNER ? 1 : 0,
-    (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';')].join('|') : '';
+    (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';'), pinned ? 'p' : 'h'].join('|') : '';
   if (key === shotKey) return;
   shotKey = key;
   const cv = $('#shotCv'), mk = $('#shotMk'), empty = $('#shotEmpty'), tm = $('#shotTime');
   const dsc = $('#shotDesc');
   const pmeta = $('#pmeta');
+  const hint = $('#shotHint');
   if (pmeta) pmeta.dataset.id = l ? l.id : '';
   if (!l) {
     cv.hidden = true;
@@ -624,6 +626,7 @@ function drawShot() {
     tm.hidden = true;
     dsc.hidden = true;
     empty.hidden = false;
+    if (hint) hint.hidden = true;
     const skel = $('#shotSkel');
     if (skel) skel.hidden = true;
     $('#detailBar').hidden = true;
@@ -639,13 +642,6 @@ function drawShot() {
     return;
   }
   empty.hidden = true;
-  mk.hidden = false;
-  const mkey = l.id + '|' + l.ar + '|' + (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';');
-  if (mkKey !== mkey) {
-    mkKey = mkey;
-    mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
-    mk.innerHTML = marksSvg(l.marks, l.ar);
-  }
   if (l.time != null) { tm.textContent = l.time + 's'; tm.hidden = false; }
   else tm.hidden = true;
   if (l.desc) { dsc.textContent = l.desc; dsc.hidden = false; }
@@ -654,6 +650,26 @@ function drawShot() {
   if (pmeta && pmeta.dataset.meta !== mkMeta) {
     pmeta.dataset.meta = mkMeta;
     pmeta.innerHTML = metaHtml(l);
+  }
+  if (!pinned) {
+    /* Hover preview is metadata only; no screenshot decode until the lineup is clicked. */
+    cv.hidden = true;
+    mk.hidden = true;
+    const skel = $('#shotSkel');
+    if (skel) skel.hidden = true;
+    if (hint) hint.hidden = false;
+    $('#detailBar').hidden = true;
+    lastPanel = { src: '', w: 0, h: 0, rev: 0 };
+    lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
+    return;
+  }
+  if (hint) hint.hidden = true;
+  mk.hidden = false;
+  const mkey = l.id + '|' + l.ar + '|' + (l.marks || []).map(m => [m.x1, m.y1, m.x2, m.y2].join(',')).join(';');
+  if (mkKey !== mkey) {
+    mkKey = mkey;
+    mk.setAttribute('viewBox', '0 0 1000 ' + (1000 * l.ar).toFixed(2));
+    mk.innerHTML = marksSvg(l.marks, l.ar);
   }
   drawDetail(l);
   drawPanelImage(l);
@@ -1585,10 +1601,7 @@ async function setStance(l, st) {
    ===================================================================== */
 function preload() {
   const run = () => {
-    VIS.slice(0, 12).forEach(l => {
-      const u = imgUrl(l);
-      if (u) getShotImg(u, () => {});
-    });
+    /* Only the next map's base image. Screenshots are decoded on click, not here. */
     const ids = Object.keys(MAPS);
     const next = ids[(ids.indexOf(S.map) + 1) % ids.length];
     if (next && mapImg[next]) { const im = new Image(); im.src = mapImg[next]; }

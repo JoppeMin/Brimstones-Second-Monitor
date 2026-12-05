@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 — Click-only screenshot loading / lower idle cost
+
+- Removed the current-map screenshot preloads. The idle callback now loads only the next map's base
+  image; screenshots are not decoded until needed.
+- Hover previews are metadata only and show a **“Click a lineup to load its screenshot”** placeholder.
+  The panel image, detail zoom and reference marks are decoded/drawn only after a lineup is pinned.
+- Reduced the decoded screenshot LRU from **24 to 8** images.
+- Stopped the panel reference-mark pulse animation.
+- Verification: **0** screenshot resources on load and on hover; **1** after clicking a lineup;
+  60/60 data tests still pass.
+
 ## 2026-12-05 — Branding, reference-point naming, whole-app performance check
 
 - Site title and wordmark renamed to **LINEUP LARRY'S LAIR**; the browser title, tests page title,
