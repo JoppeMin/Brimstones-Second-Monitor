@@ -33,14 +33,6 @@
 .maproot.map-in{animation:mapin 220ms cubic-bezier(.2,.8,.2,1)}
 .mapbox.map-switch #map{opacity:1}
 
-/* Faint Lineup Larry character centered on the left map banner. */
-.lair-bg{
-  position:absolute;inset:0;margin:auto;height:100%;width:auto;max-width:100%;
-  object-fit:contain;object-position:center;opacity:.055;
-  pointer-events:none;user-select:none;z-index:2;
-}
-@media (max-width:820px){.lair-bg{height:100%;max-width:100%;opacity:.04}}
-
 /* Panel screenshot fades in after its first paint. */
 .shotbox canvas{opacity:0;transition:opacity 120ms cubic-bezier(.2,.8,.2,1)}
 .shotbox canvas.on{opacity:1}
