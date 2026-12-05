@@ -766,6 +766,7 @@ main:not(.page){
 .shotbox canvas.on{opacity:1}
 /* avoid a doubled hairline when the caption is hidden */
 .shotbox:has(+ .desc[hidden]){border-bottom:0}
+.shotbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shotbox .empty{
   position:absolute;
   inset:0;
@@ -829,6 +830,65 @@ main:not(.page){
   color:#c3cedb;
   overflow-wrap:anywhere;
   text-wrap:pretty;
+}
+.detailbar{
+  flex:none;
+  position:relative;
+  display:flex;
+  justify-content:center;
+  padding:10px;
+  border-top:1px solid var(--line-soft);
+  background:var(--bg);
+}
+.detail{
+  position:relative;
+  flex:none;
+  width:480px;
+  max-width:100%;
+  height:clamp(150px,22vh,240px);
+  overflow:hidden;
+  border:1px solid var(--line2);
+  border-radius:var(--r1);
+  background:#000;
+  box-shadow:var(--sh1);
+}
+.detail canvas{display:block;width:100%;height:100%}
+
+/* markup the HTML may add inside the detail bar */
+.reticle{
+  position:absolute;
+  left:50%;
+  top:50%;
+  z-index:2;
+  width:22px;
+  height:22px;
+  margin:-11px 0 0 -11px;
+  pointer-events:none;
+  opacity:.75;
+}
+.reticle::before,.reticle::after{
+  content:"";
+  position:absolute;
+  background:rgba(255,255,255,.9);
+}
+.reticle::before{left:50%;top:0;width:1px;height:100%;margin-left:-.5px}
+.reticle::after{top:50%;left:0;height:1px;width:100%;margin-top:-.5px}
+.zoomtag{
+  position:absolute;
+  right:12px;
+  bottom:10px;
+  z-index:2;
+  padding:3px 7px;
+  border:1px solid var(--line2);
+  border-radius:6px;
+  background:rgba(6,9,13,.82);
+  color:#dbe5ef;
+  font-family:var(--mono);
+  font-size:10.5px;
+  font-weight:600;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  pointer-events:none;
 }
 
 .timebadge{
@@ -1417,6 +1477,8 @@ body>.help-dialog>.dialog-box:not(.compact),body>#mapPalette>.dialog-box:not(.co
 }
 @media(max-width:620px){
   .hint{display:none}
+  .detailbar{padding:8px}
+  .detail{height:clamp(140px,24vh,200px)}
   .tools{right:8px;bottom:8px}
   .filterbar{font-size:11px;padding-left:10px}
   .dialog{padding:14px}
