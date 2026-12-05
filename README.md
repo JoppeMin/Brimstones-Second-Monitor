@@ -90,6 +90,10 @@ static and only someone with write access to the repository can change it. See
   never enter an export.
 - `?debug=1&selftest=1` runs the in-page hover re-pick and stroke-thickness checks. The debug overlay
   includes long-task and long-animation-frame (script/style/paint) attribution.
+- **Quiz** in the top bar starts a practice round on the current map. It picks a random lineup with
+  a reference arrow, shows its screenshot, and asks you to click the lineup point and then the
+  landing area. The quiz module, dialog, CSS and screenshot are loaded on first use only; synthetic
+  stress lineups are excluded.
 - The spot preview follows the same 80ms hover intent as lines, so sweeping does not churn the panel.
 
 - **Map row** across the top — one click to switch maps.

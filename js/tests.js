@@ -1,4 +1,5 @@
 import { MAPS, MAP_ORIENTATION, STANCE, SRC_RE, sanitize, sanitizeLabel, clusters, isSynthetic, persistable } from './data.js';
+import { arrowOf, scoreGuess, pickQuiz } from './quiz.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -90,6 +91,21 @@ eq(MAP_ORIENTATION.icebox, 270, 'orientation icebox');
 eq(MAP_ORIENTATION.bind, 0, 'orientation bind');
 eq(Object.keys(MAP_ORIENTATION).length, Object.keys(MAPS).length, 'orientation covers every map');
 eq(Object.keys(MAP_ORIENTATION).every(k => MAPS[k]), true, 'orientation keys are real maps');
+
+/* ---- quiz scoring / selection ---- */
+const qArrow = { x1: .2, y1: .3, x2: .7, y2: .6 };
+const qBoth = scoreGuess(qArrow, { tail: { x: .22, y: .31 }, tip: { x: .68, y: .61 } }, .05);
+eq(qBoth.both, true, 'quiz both spots within tolerance');
+eq(qBoth.one, false, 'quiz both is not one');
+const qOne = scoreGuess(qArrow, { tail: { x: .22, y: .31 }, tip: { x: .9, y: .9 } }, .05);
+eq(qOne.one, true, 'quiz one spot within tolerance');
+const qMiss = scoreGuess(qArrow, { tail: { x: .5, y: .5 }, tip: { x: .9, y: .9 } }, .05);
+eq(qMiss.both, false, 'quiz miss is not both');
+eq(arrowOf({ marks: [{ k: 'line' }, { k: 'arrow', x1: .1, y1: .2, x2: .3, y2: .4 }] }).x1, .1, 'quiz uses the first arrow mark');
+const qMark = { k: 'arrow', ...qArrow };
+eq(pickQuiz([{ id: 'a', marks: [qMark] }, { id: 'b', marks: [] }], 'a', () => 0).id, 'a', 'quiz ignores lineups without arrows');
+eq(pickQuiz([{ id: 'a', marks: [qMark] }, { id: 'b', marks: [qMark] }], 'a', () => 0).id, 'b', 'quiz avoids repeating the last lineup');
+eq(pickQuiz([], null, () => 0), null, 'quiz handles no candidates');
 
 /* ---- summary ---- */
 const sum = document.createElement('div');

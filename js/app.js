@@ -1731,6 +1731,26 @@ async function load() {
   sortLineups();
 }
 
+let quizModPromise = null;
+async function openQuizMode() {
+  const lineups = persistable(LINEUPS).filter(l =>
+    l.map === S.map && (l.blob || l.src) && (l.marks || []).some(m => m.k === 'arrow'));
+  if (!lineups.length) {
+    toast('No quiz-ready lineups on ' + MAPS[S.map].name + '.', true);
+    return;
+  }
+  if (!quizModPromise) quizModPromise = import('./quiz.js');
+  let mod;
+  try {
+    mod = await quizModPromise;
+  } catch (e) {
+    quizModPromise = null;
+    toast('Quiz failed to load.', true);
+    return;
+  }
+  mod.openQuiz({ lineups, mapName: MAPS[S.map].name, imageUrl: imgUrl, notify: toast });
+}
+
 function bindUI() {
   $('#brandIc').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" fill-rule="evenodd" d="' + CONFIG.fire + '"/></svg>';
 
@@ -1741,6 +1761,7 @@ function bindUI() {
   $('#filterClear').addEventListener('click', () => clearFilter());
 
   $('#addBtn').addEventListener('click', openAdd);
+  $('#quizBtn').addEventListener('click', openQuizMode);
   $('#lblBtn').addEventListener('click', () => toggleLabels());
   $('#labelDone').addEventListener('click', () => toggleLabels(false));
   $('#labelDel').addEventListener('click', () => { if (S.selLabel) removeLabel(S.selLabel); });
@@ -2098,6 +2119,7 @@ function bindUI() {
     if (b) { setMap(b.dataset.map); closeMapDlg(); }
   });
   document.addEventListener('keydown', e => {
+    if (document.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
       if (!$('#helpDlg').hidden) { closeHelp(); return; }
       if (!$('#mapDlg').hidden) { closeMapDlg(); return; }

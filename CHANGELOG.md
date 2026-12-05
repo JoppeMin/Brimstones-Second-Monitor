@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-05 — Quiz mode
+
+- New **Quiz** button next to Add lineup. A round picks a random quiz-ready lineup on the currently
+  active map (must have an image and an arrow mark), hides the reference marks, and asks for two
+  clicks on the screenshot: the lineup point (arrow start) and the landing area (arrow tip).
+- Scoring uses a 9% normalized tolerance. The result shows 2/2, 1/2 or 0/2, the user's marks, the
+  reference arrow and the lineup stance/time/description. **Reveal** exposes the answer early;
+  **Next** picks another lineup on the same map; **Done** closes and clears the image.
+- Native `<dialog>` + `showModal()`; Escape closes. App hotkeys are suppressed while the dialog is
+  open.
+- Contained by design: `js/quiz.js` is a dynamic import, `css/quiz.css` is linked on first open, the
+  dialog DOM is created on first open, and only one screenshot is decoded at a time. Synthetic stress
+  lineups are excluded via `persistable()`.
+- Quiz tests added (`scoreGuess`, `arrowOf`, `pickQuiz`): **55/55** data tests pass. The browser flow
+  was exercised on a fresh profile: open, two clicks, result, Next, Done, image cleared, no
+  exceptions.
+
+
 ## 2026-12-05 — Correctness: stress safety, camera model, hover re-pick, orientation/keep, container dimming
 
 ### Interaction / camera
