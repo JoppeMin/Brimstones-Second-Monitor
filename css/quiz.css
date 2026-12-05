@@ -1,14 +1,14 @@
 /* Quiz mode — only loaded when the quiz is first opened. */
 .quiz-dialog{
   border:0;padding:0;background:transparent;color:var(--ink);
-  width:min(1180px,calc(100vw - 24px));max-width:none;
-  max-height:calc(100dvh - 20px);margin:auto;overflow:visible;
+  width:min(1600px,calc(100vw - 10px));max-width:none;
+  max-height:calc(100dvh - 10px);margin:auto;overflow:visible;
 }
-.quiz-dialog::backdrop{background:rgba(3,6,9,.78)}
+.quiz-dialog::backdrop{background:rgba(3,6,9,.8)}
 .quiz-box{
   background:var(--surf);border:1px solid var(--line);border-radius:14px;
   box-shadow:0 24px 70px rgba(0,0,0,.55);
-  max-height:calc(100dvh - 20px);overflow:auto;padding:14px;
+  max-height:calc(100dvh - 10px);overflow:auto;padding:14px 16px;
 }
 .quiz-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .quiz-kicker{font-size:10.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--mut)}
@@ -20,7 +20,7 @@
 .quiz-step{font-size:11.5px;font-weight:700;color:var(--acc2)}
 .quiz-score{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mut)}
 
-.quiz-board{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,.9fr);gap:10px;align-items:start}
+.quiz-board{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:12px;align-items:start}
 .quiz-col{min-width:0}
 .quiz-col-h{
   display:flex;align-items:baseline;gap:6px;margin-bottom:5px;
