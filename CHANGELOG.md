@@ -4,9 +4,8 @@
 
 - Site title and wordmark renamed to **LINEUP LARRY'S LAIR**; the browser title, tests page title,
   README title and wordmark are all caps, with the wordmark using one font/size.
-- Added a faint Lineup Larry character at the left (560×999 WebP, 63 KB, **5.5% opacity**; 4% on
-  mobile). It sits above the stage/panel but below the top bar, ignores pointer events, and is
-  `aria-hidden`.
+- Added a faint Lineup Larry character centered on the left map banner (560×999 WebP, 63 KB,
+  **5.5% opacity**; 4% on mobile). It ignores pointer events and is `aria-hidden`.
 - Quiz labels: “lineup point” and “arrow end” are both now **reference point**. The reference point
   is still where the first red arrow would end, but the arrow/marks are hidden until the result.
 - Whole-app performance measured on Chrome 158 headless GPU at 1440×900:
