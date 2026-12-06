@@ -2106,6 +2106,22 @@ function bindUI() {
   svg.addEventListener('pointercancel', () => { drag = null; panning = false; mapbox.classList.remove('drag'); });
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => { MAIN_CAM.measure(); applyVB(); }).observe(mapbox);
+    const shotBox = $('#shotCv') && $('#shotCv').parentElement;
+    if (shotBox) {
+      new ResizeObserver(() => {
+        lastPanel = { src: '', w: 0, h: 0, rev: 0 };
+        const l = preview();
+        if (l && S.sel && l.id === S.sel) drawPanelImage(l);
+      }).observe(shotBox);
+    }
+    const detailBox = $('#detail');
+    if (detailBox) {
+      new ResizeObserver(() => {
+        lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
+        const l = preview();
+        if (l && S.sel && l.id === S.sel) drawDetail(l);
+      }).observe(detailBox);
+    }
   }
   svg.addEventListener('transitionend', e => {
     if (e.propertyName === 'transform' && e.target && e.target.classList && e.target.classList.contains('maproot')) {
