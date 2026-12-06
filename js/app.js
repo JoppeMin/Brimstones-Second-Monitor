@@ -1916,6 +1916,7 @@ async function openQuizMode() {
     imageUrl: imgUrl,
     mapSvg,
     mapRot: S.rot,
+    mapBg: mapImg[S.map],
     notify: toast
   });
 }

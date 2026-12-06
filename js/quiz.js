@@ -282,6 +282,12 @@ function start(ctx) {
   els.map.setAttribute('viewBox', '0 0 100 100');
   els.map.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   els.map.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  if (ctx.mapBg) {
+    els.mapStage.style.backgroundImage = 'url("' + ctx.mapBg + '")';
+    els.mapStage.style.backgroundSize = '100% 100%';
+  } else {
+    els.mapStage.style.backgroundImage = '';
+  }
   try {
     const parsed = new DOMParser().parseFromString(
       '<svg xmlns="http://www.w3.org/2000/svg">' + ctx.mapSvg + '</svg>', 'image/svg+xml');
