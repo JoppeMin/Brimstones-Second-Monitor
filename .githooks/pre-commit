@@ -1,0 +1,12 @@
+#!/bin/sh
+# Keep the visible build number equal to the commit count of the commit being
+# created. The pre-commit hook runs before HEAD moves, so the pending commit
+# is HEAD + 1.
+set -e
+
+count=$(git rev-list --count HEAD)
+next=$((count + 1))
+
+file=index.html
+sed -i -E "s/(id=\"ver\"[^>]*>)[0-9]+(<\/div>)/\1${next}\2/" "$file"
+git add "$file"
