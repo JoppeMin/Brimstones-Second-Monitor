@@ -398,6 +398,9 @@ main:not(.page){
   position:absolute;inset:0;z-index:1;pointer-events:none;
 }
 #map .lab{pointer-events:auto}
+/* Region names are painted into #mapCanvas; the SVG label layer is only
+   shown in label-edit mode so owner labels stay clickable. */
+.mapbox:not(.labelmode) #map{visibility:hidden}
 /* Canvas paints base/lines/spots/focus; the SVG keeps only labels + selftest probe. */
 #map .maproot>rect,#map .maproot>image,
 #map .lines,#map .spotlayer,#map .focus{display:none}

@@ -551,6 +551,27 @@ function drawCanvas() {
   };
   mollyCache.forEach((c, i) => drawSpot('molly', c, i));
   plantCache.forEach((c, i) => drawSpot('plant', c, i));
+  if (!S.labelMode) {
+    const faint = !!S.sel || !!S.labelsFaint;
+    const inv = -S.rot * Math.PI / 180;
+    ctx.globalAlpha = faint ? 0.18 : 1;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 2.4px ui-sans-serif, system-ui, sans-serif';
+    ctx.lineWidth = 0.55;
+    ctx.lineJoin = 'round';
+    labelsFor(S.map).forEach(l => {
+      ctx.save();
+      ctx.translate(l.x, l.y);
+      ctx.rotate(inv);
+      ctx.strokeStyle = '#05080b';
+      ctx.strokeText(l.text, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(l.text, 0, 0);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
   const pin = S.sel ? byId.get(S.sel) : null;
   if (pin) {
     const r = MAPS[S.map].ring || 4.5;
