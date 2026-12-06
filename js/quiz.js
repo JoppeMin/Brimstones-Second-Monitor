@@ -161,8 +161,7 @@ function start() {
     scored: 0
   };
   ctx.show(l);
-  setHud('Click the reference point on the screenshot.', '1 of 3 · reference point',
-    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+  updatePrompt();
   paintPins();
 }
 
@@ -203,8 +202,28 @@ function next() {
   start();
 }
 
+function updatePrompt() {
+  if (!Q) return;
+  let prompt, step;
+  if (!Q.imageGuess && !Q.mapStart) {
+    prompt = 'Click the reference point or the lineup start.';
+    step = '1 of 3 · reference point / start';
+  } else if (!Q.imageGuess) {
+    prompt = 'Click the reference point on the screenshot.';
+    step = '1 of 3 · reference point';
+  } else if (!Q.mapStart) {
+    prompt = 'Click the lineup start on the map.';
+    step = '2 of 3 · start';
+  } else {
+    prompt = 'Click the lineup end on the map.';
+    step = '3 of 3 · end';
+  }
+  setHud(prompt, step,
+    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+}
+
 function onImageClick(e) {
-  if (!Q || Q.step !== 0 || Q.revealed) return;
+  if (!Q || Q.revealed) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   const el = ctx.imgEl;
@@ -229,12 +248,12 @@ function onImageClick(e) {
     marker.style.top = (e.clientY - r.top) + 'px';
     host.appendChild(marker);
   }
-  Q.step = 1;
-  setHud('Click the lineup start on the map.', '2 of 3 · start', 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+  if (Q.mapStart && Q.mapEnd) evaluate();
+  else updatePrompt();
 }
 
 function onMapClick(e) {
-  if (!Q || Q.step === 0) return;
+  if (!Q) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   const p = ctx.toMap(e.clientX, e.clientY);
@@ -249,23 +268,25 @@ function onMapClick(e) {
     Q.revealed = false;
     Q.scored = 0;
     Q.step = 2;
-    setHud('Click the lineup end on the map.', '3 of 3 · end',
-      'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
     paintPins();
+    updatePrompt();
     return;
   }
-  if (Q.step === 2) {
+  if (!Q.mapStart) {
+    Q.mapStart = guess;
+    Q.mapEnd = null;
+    Q.step = 1;
+    paintPins();
+    updatePrompt();
+    return;
+  }
+  if (!Q.mapEnd) {
     Q.mapEnd = guess;
-    Q.step = 3;
-    evaluate();
-    return;
+    Q.step = 2;
+    paintPins();
+    if (Q.imageGuess) evaluate();
+    else updatePrompt();
   }
-  Q.mapStart = guess;
-  Q.mapEnd = null;
-  Q.step = 2;
-  setHud('Click the lineup end on the map.', '3 of 3 · end',
-    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
-  paintPins();
 }
 
 function onKey(e) {
