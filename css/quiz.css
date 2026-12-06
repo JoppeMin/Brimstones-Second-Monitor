@@ -175,3 +175,24 @@ body.quizmode #shotMk{display:none}
 
 body.quizmode #detailBar{display:none}
 
+
+.quiz-shot-marker{
+  position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;z-index:5;
+  border:2px solid var(--acc);border-radius:50%;
+  background:rgba(255,122,69,.18);pointer-events:none;
+  box-shadow:0 0 0 2px rgba(6,10,14,.65);
+}
+.quiz-shot-marker::before,.quiz-shot-marker::after{
+  content:"";position:absolute;background:var(--acc);
+}
+.quiz-shot-marker::before{left:50%;top:-5px;width:2px;height:28px;margin-left:-1px}
+.quiz-shot-marker::after{top:50%;left:-5px;height:2px;width:28px;margin-top:-1px}
+
+.quiz-feedback{
+  position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10000;
+  padding:12px 22px;border-radius:12px;pointer-events:none;
+  font:800 18px/1.2 var(--mono);letter-spacing:.08em;
+  box-shadow:0 12px 36px rgba(0,0,0,.55);
+}
+.quiz-feedback.good{background:#1f7a3a;color:#eaffef;border:1px solid #57d77f}
+.quiz-feedback.bad{background:#7a2222;color:#ffecec;border:1px solid #ff6b6b}

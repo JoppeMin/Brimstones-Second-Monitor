@@ -500,8 +500,9 @@ function drawCanvas() {
   const hoverCluster = hs ? spotCluster(hs.kind, hs.ci) : null;
   const hoverIds = hoverCluster ? new Set(hoverCluster.items.map(l => l.id)) : null;
   const linesDim = !!hs && !lock;
+  const quiz = document.body.classList.contains('quizmode');
   const walk = cssVar('--walk'), jump = cssVar('--jump'), crouch = cssVar('--crouch');
-  for (const l of VIS) {
+  if (!quiz) for (const l of VIS) {
     const isPin = l.id === S.sel;
     const isHover = l.id === S.hover;
     const inLock = !!lockIds && lockIds.has(l.id);
@@ -549,8 +550,8 @@ function drawCanvas() {
     }
     ctx.restore();
   };
-  mollyCache.forEach((c, i) => drawSpot('molly', c, i));
-  plantCache.forEach((c, i) => drawSpot('plant', c, i));
+  mollyCache.forEach((c, i) => { if (!quiz) drawSpot('molly', c, i); });
+  plantCache.forEach((c, i) => { if (!quiz) drawSpot('plant', c, i); });
   if (!S.labelMode) {
     const faint = !!S.sel || !!S.labelsFaint;
     const inv = -S.rot * Math.PI / 180;
@@ -572,7 +573,7 @@ function drawCanvas() {
     });
     ctx.globalAlpha = 1;
   }
-  const pin = S.sel ? byId.get(S.sel) : null;
+  const pin = S.sel && !quiz ? byId.get(S.sel) : null;
   if (pin) {
     const r = MAPS[S.map].ring || 4.5;
     ctx.globalAlpha = 0.85;

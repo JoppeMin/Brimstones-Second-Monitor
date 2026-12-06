@@ -136,6 +136,7 @@ function setHud(prompt, step, score) {
 }
 
 function start() {
+  document.querySelectorAll('.quiz-shot-marker,.quiz-feedback').forEach(n => n.remove());
   const last = Q && Q.current ? Q.current.id : null;
   const pool = ctx.lineups.filter(l => !SESSION.ids.includes(l.id));
   const l = pickQuiz(pool.length ? pool : ctx.lineups, last);
@@ -183,6 +184,11 @@ function evaluate() {
   setHud(misses.length ? 'Missed ' + misses.join(', ') + '. Reference shown.' : 'Perfect round. Reference shown.',
     'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts',
     pts + ' / 3 this round');
+  const fb = document.createElement('div');
+  fb.className = 'quiz-feedback ' + (pts === 3 ? 'good' : 'bad');
+  fb.textContent = pts === 3 ? 'CORRECT · 3 / 3' : 'MISSED · ' + pts + ' / 3';
+  document.body.appendChild(fb);
+  setTimeout(() => fb.remove(), 1900);
   paintPins();
   if (hud) {
     const nextBtn = hud.querySelector('#quizNext');
@@ -214,6 +220,15 @@ function onImageClick(e) {
   const y = (e.clientY - r.top - (r.height - dh) / 2) / dh;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   Q.imageGuess = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+  const host = el.parentElement;
+  if (host) {
+    host.querySelectorAll('.quiz-shot-marker').forEach(n => n.remove());
+    const marker = document.createElement('div');
+    marker.className = 'quiz-shot-marker';
+    marker.style.left = (e.clientX - r.left) + 'px';
+    marker.style.top = (e.clientY - r.top) + 'px';
+    host.appendChild(marker);
+  }
   Q.step = 1;
   setHud('Click the lineup start on the map.', '2 of 3 · start', 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
 }
