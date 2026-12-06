@@ -6,10 +6,13 @@ export const QUIZ_IMG_TOL = 0.09;
 export const QUIZ_MAP_TOL = 6;
 
 export function arrowOf(l) {
-  const m = (l && l.marks || []).find(
+  /* The panel renders every mark; the last arrow is the one painted on top,
+     so the quiz must grade against that same arrow. */
+  const arrows = (l && l.marks || []).filter(
     m => m.k === 'arrow' &&
       Number.isFinite(+m.x2) && Number.isFinite(+m.y2)
   );
+  const m = arrows[arrows.length - 1];
   return m ? { x2: +m.x2, y2: +m.y2, x1: +m.x1, y1: +m.y1 } : null;
 }
 export function targetOf(l) {
