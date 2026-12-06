@@ -51,7 +51,10 @@
   <section class="stage">
     <div class="mapbox" id="mapbox">
       <div class="maprot" id="mapRot">
-        <svg id="map" viewBox="0 0 100 100" role="img" aria-label="Map with molly and plant spots"></svg>
+        <div class="mapcam" id="mapCam">
+          <canvas id="mapCanvas" aria-hidden="true"></canvas>
+          <svg id="map" viewBox="0 0 100 100" role="img" aria-label="Map with molly and plant spots"></svg>
+        </div>
       </div>
       <div class="legend">
         <span><i class="ldot"></i>Molly</span>

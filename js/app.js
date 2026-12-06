@@ -188,7 +188,7 @@ function shownList() {
 /* =====================================================================
    5. MAP VIEW
    ===================================================================== */
-const MAIN_CAM = new Camera($('#map'), { rot: S.rot, screenRot: true });
+const MAIN_CAM = new Camera($('#mapCam'), { rot: S.rot, screenRot: true });
 const FORM_CAM = new Camera($('#fSvg'), { rot: S.rot, screenRot: false });
 const VB = MAIN_CAM.view;
 VB.target = 100;
@@ -1851,7 +1851,7 @@ function bindUI() {
   });
 
   /* map: ONE pointer pipeline; DOM writes only in a rAF */
-  const svg = $('#map');
+  const svg = $('#mapCam');
   const mapbox = $('#mapbox');
   let drag = null;
   let panPending = false, panNext = null;
