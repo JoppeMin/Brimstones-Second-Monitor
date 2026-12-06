@@ -1900,8 +1900,7 @@ async function openQuizMode() {
   const mapSvg = '<g class="maproot" transform="rotate(' + S.rot + ' 50 50)">' +
     base(S.map) +
     '<g class="labels">' + labelsFor(S.map).map(labelHtml).join('') + '</g>' +
-    '</g>';
-  if (!quizModPromise) quizModPromise = import('./quiz.js');
+    '</g>';  if (!quizModPromise) quizModPromise = import('./quiz.js');
   let mod;
   try {
     mod = await quizModPromise;
@@ -1913,10 +1912,21 @@ async function openQuizMode() {
   mod.openQuiz({
     lineups,
     mapName: MAPS[S.map].name,
-    imageUrl: imgUrl,
-    mapSvg,
-    mapRot: S.rot,
-    mapBg: mapImg[S.map],
+    show: l => {
+      S.sel = l.id;
+      S.preview = l.id;
+      S.labelMode = false;
+      S.labelsFaint = false;
+      scheduleRender();
+    },
+    hide: () => {
+      S.sel = null;
+      S.preview = null;
+      scheduleRender();
+    },
+    imgEl: $('#shotCv'),
+    mapEl: $('#mapCam'),
+    toMap: (cx, cy) => MAIN_CAM.fromScreen(cx, cy),
     notify: toast
   });
 }
@@ -2056,6 +2066,7 @@ function bindUI() {
     }, 80);
   });
   svg.addEventListener('pointermove', e => {
+    if (document.body.classList.contains('quizmode')) return;
     if (DEBUG) dbgPointer();
     clearTimeout(leaveTimer);
     pointerActive = true;
@@ -2094,12 +2105,14 @@ function bindUI() {
     scheduleRender();
   });
   svg.addEventListener('pointerdown', e => {
+    if (document.body.classList.contains('quizmode')) return;
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, vx: MAIN_CAM.view.x, vy: MAIN_CAM.view.y, u: MAIN_CAM.view.w / Math.max(1, svg.clientWidth), moved: false, el: e.target };
     try { svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     mapbox.classList.add('drag');
   });
   svg.addEventListener('pointerup', e => {
+    if (document.body.classList.contains('quizmode')) return;
     if (!drag) return;
     const d = drag;
     drag = null;
@@ -2178,6 +2191,7 @@ function bindUI() {
 
   /* panel: lightbox, stance, delete */
   $('#shotCv').addEventListener('click', () => {
+    if (document.body.classList.contains('quizmode')) return;
     const l = preview();
     if (!l) return;
     const u = imgUrl(l);

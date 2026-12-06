@@ -1,9 +1,6 @@
-/* Quiz mode — loaded on first activation only. The dialog, CSS, map and image
-   are created lazily. Three surfaces are used:
-   - the screenshot: click the reference point (where the first red arrow ends)
-   - the map: click the starting point, then the end point; clicking again
-     after both retargets the pair, with a line drawn between them. */
-import { STANCE, esc } from './data.js';
+/* Quiz mode runs on the main page: the panel screenshot is step 1, the main
+   map is steps 2 and 3. This module only owns quiz state, the HUD, and a
+   lightweight pin/line overlay inside the main map camera layer. */
 
 export const QUIZ_IMG_TOL = 0.09;
 export const QUIZ_MAP_TOL = 6;
@@ -11,432 +8,277 @@ export const QUIZ_MAP_TOL = 6;
 export function arrowOf(l) {
   const m = (l && l.marks || []).find(
     m => m.k === 'arrow' &&
-      [m.x1, m.y1, m.x2, m.y2].every(n => typeof n === 'number' && isFinite(n))
+      Number.isFinite(+m.x2) && Number.isFinite(+m.y2)
   );
-  return m ? { x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2 } : null;
+  return m ? { x2: +m.x2, y2: +m.y2, x1: +m.x1, y1: +m.y1 } : null;
 }
-
 export function targetOf(l) {
   const t = l && l.to;
   if (!Array.isArray(t) || t.length !== 2 || !t.every(n => typeof n === 'number' && isFinite(n))) return null;
   return { x: t[0], y: t[1] };
 }
-
 export function fromOf(l) {
   const f = l && l.from;
   if (!Array.isArray(f) || f.length !== 2 || !f.every(n => typeof n === 'number' && isFinite(n))) return null;
   return { x: f[0], y: f[1] };
 }
-
 export function scoreImage(arrow, guess, tol = QUIZ_IMG_TOL) {
   if (!arrow || !guess) return { hit: false, d: Infinity };
   const d = Math.hypot(guess.x - arrow.x2, guess.y - arrow.y2);
   return { hit: d <= tol, d };
 }
-
 export function scoreMap(target, guess, tol = QUIZ_MAP_TOL) {
   if (!target || !guess) return { hit: false, d: Infinity };
   const d = Math.hypot(guess.x - target.x, guess.y - target.y);
   return { hit: d <= tol, d };
 }
-
 export function pickQuiz(lineups, lastId = null, rng = Math.random) {
   const list = (lineups || []).filter(l => arrowOf(l) && fromOf(l) && targetOf(l));
   if (!list.length) return null;
-  let pool = list;
-  if (list.length > 1 && lastId) {
-    const rest = list.filter(l => l.id !== lastId);
-    if (rest.length) pool = rest;
-  }
-  return pool[Math.floor(rng() * pool.length)] || null;
+  const pool = list.length > 1 ? list.filter(l => l.id !== lastId) : list;
+  return pool[Math.floor(rng() * pool.length) % pool.length];
 }
-
-function rotPoint(x, y, rot) {
-  if (!rot) return { x, y };
-  const a = rot * Math.PI / 180;
-  const dx = x - 50, dy = y - 50;
-  return { x: 50 + dx * Math.cos(a) - dy * Math.sin(a), y: 50 + dx * Math.sin(a) + dy * Math.cos(a) };
-}
-function invRotPoint(x, y, rot) { return rotPoint(x, y, -rot); }
-
-let dialog = null, els = null, Q = null, SESSION = null, cssLoaded = false;
 
 const SESSION_SIZE = 5;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let Q = null, SESSION = null, ctx = null, hud = null, pinLayer = null, cssLoaded = false;
 
 function loadCss() {
   if (cssLoaded) return;
   cssLoaded = true;
-  if (document.querySelector('link[data-quiz-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = 'css/quiz.css';
-  link.setAttribute('data-quiz-css', '');
   document.head.appendChild(link);
 }
 
-function ensure() {
-  if (dialog) return;
+function hudHtml() {
+  return '<div class="quiz-hud-tag">QUIZ MODE</div>' +
+    '<div class="quiz-hud-prompt" id="quizPrompt"></div>' +
+    '<div class="quiz-hud-row"><span id="quizStep">1 of 3 · reference point</span><span id="quizScore"></span></div>' +
+    '<div class="quiz-hud-actions"><button class="btn primary sm" id="quizNext" type="button">Next</button>' +
+    '<button class="btn ghost sm" id="quizExit" type="button">Exit</button></div>';
+}
+
+function ensureHud() {
   loadCss();
-  dialog = document.createElement('dialog');
-  dialog.id = 'quizDlg';
-  dialog.className = 'quiz-dialog';
-  dialog.setAttribute('aria-labelledby', 'quizTitle');
-  dialog.innerHTML = `
-    <div class="quiz-box">
-      <div class="quiz-head">
-        <div>
-          <div class="quiz-kicker">Quiz · <span id="quizMapName"></span> · <span id="quizRound">Round 1 / 5</span></div>
-          <h2 id="quizTitle">Where is the lineup?</h2>
-        </div>
-        <button class="icobtn" id="quizClose" type="button" aria-label="Close quiz">×</button>
-      </div>
-      <p class="quiz-prompt" id="quizPrompt">Click the reference point on the screenshot.</p>
-      <div class="quiz-bar"><span class="quiz-step" id="quizStep">1 of 3 · reference point</span><span class="quiz-score" id="quizScore"></span></div>
-      <div class="quiz-board">
-        <div class="quiz-col">
-          <div class="quiz-col-h">Screenshot <span>reference point</span></div>
-          <div class="quiz-stage" id="quizStage">
-            <img id="quizImg" alt="" draggable="false">
-            <svg class="quiz-mk" id="quizMk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <div class="quiz-pins" id="quizPins" aria-hidden="true"></div>
-          </div>
-        </div>
-        <div class="quiz-col quiz-map-col">
-          <div class="quiz-col-h">Map <span>start / end</span></div>
-          <div class="quiz-map-stage locked" id="quizMapStage">
-            <svg class="quiz-map" id="quizMap" viewBox="0 0 100 100" aria-label="Map"></svg>
-            <svg class="quiz-map-lines" id="quizMapLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <div class="quiz-pins" id="quizMapPins" aria-hidden="true"></div>
-          </div>
-        </div>
-      </div>
-      <p class="quiz-result" id="quizResult" hidden></p>
-      <div class="quiz-meta" id="quizMeta" hidden></div>
-      <div class="quiz-actions">
-        <button class="btn ghost" id="quizReveal" type="button">Reveal</button>
-        <span class="sp"></span>
-        <button class="btn" id="quizNext" type="button">Next</button>
-        <button class="btn primary" id="quizDone" type="button">Done</button>
-      </div>
-    </div>`;
-  document.body.appendChild(dialog);
-  els = {
-    mapName: dialog.querySelector('#quizMapName'),
-    round: dialog.querySelector('#quizRound'),
-    prompt: dialog.querySelector('#quizPrompt'),
-    step: dialog.querySelector('#quizStep'),
-    score: dialog.querySelector('#quizScore'),
-    imageStage: dialog.querySelector('#quizStage'),
-    img: dialog.querySelector('#quizImg'),
-    imageMk: dialog.querySelector('#quizMk'),
-    imagePins: dialog.querySelector('#quizPins'),
-    mapStage: dialog.querySelector('#quizMapStage'),
-    map: dialog.querySelector('#quizMap'),
-    mapLines: dialog.querySelector('#quizMapLines'),
-    mapPins: dialog.querySelector('#quizMapPins'),
-    result: dialog.querySelector('#quizResult'),
-    meta: dialog.querySelector('#quizMeta'),
-    reveal: dialog.querySelector('#quizReveal'),
-    next: dialog.querySelector('#quizNext'),
-    done: dialog.querySelector('#quizDone'),
-    close: dialog.querySelector('#quizClose')
-  };
-  dialog.addEventListener('close', clear);
-  els.close.addEventListener('click', () => dialog.close());
-  els.done.addEventListener('click', () => dialog.close());
-  els.next.addEventListener('click', () => {
-    if (!Q || !SESSION) return;
-    if (SESSION.done) {
-      SESSION = { total: SESSION.total, round: 0, score: 0, ids: [], done: false };
-      start(Q.ctx);
-      return;
-    }
-    if (SESSION.round >= SESSION.total) { finish(); return; }
-    start(Q.ctx);
+  if (hud) return;
+  hud = document.createElement('div');
+  hud.className = 'quiz-hud';
+  hud.innerHTML = hudHtml();
+  document.body.appendChild(hud);
+  hud.addEventListener('click', e => {
+    const id = e.target && e.target.id;
+    if (id === 'quizNext') next();
+    else if (id === 'quizExit') exit();
   });
-  els.reveal.addEventListener('click', reveal);
-  els.imageStage.addEventListener('click', onImageClick);
-  els.mapStage.addEventListener('click', onMapClick);
 }
 
-function clear() {
-  if (!els) return;
-  els.img.removeAttribute('src');
-  els.imageMk.innerHTML = '';
-  els.imagePins.innerHTML = '';
-  els.map.innerHTML = '';
-  els.mapLines.innerHTML = '';
-  els.mapPins.innerHTML = '';
-  Q = null;
-  SESSION = null;
+function ensurePinLayer() {
+  if (pinLayer) return pinLayer;
+  pinLayer = document.createElementNS(SVG_NS, 'svg');
+  pinLayer.setAttribute('class', 'quiz-pin-layer');
+  pinLayer.setAttribute('viewBox', '0 0 100 100');
+  pinLayer.setAttribute('preserveAspectRatio', 'none');
+  pinLayer.setAttribute('aria-hidden', 'true');
+  ctx.mapEl.appendChild(pinLayer);
+  return pinLayer;
 }
 
-function pin(container, x, y, cls, label) {
-  const d = document.createElement('span');
-  d.className = 'quiz-pin ' + cls;
-  d.style.left = (x * 100).toFixed(3) + '%';
-  d.style.top = (y * 100).toFixed(3) + '%';
-  if (label) d.setAttribute('data-label', label);
-  container.appendChild(d);
+function removePinLayer() {
+  if (pinLayer && pinLayer.parentNode) pinLayer.parentNode.removeChild(pinLayer);
+  pinLayer = null;
 }
 
-function drawArrow() {
-  if (!Q || !Q.arrow) return;
-  const a = Q.arrow;
-  els.imageMk.innerHTML =
-    '<defs><marker id="qarrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
-    '<path d="M0 0 L10 5 L0 10 z" fill="#ff5a4a"/></marker></defs>' +
-    '<line class="red-arrow" x1="' + (a.x1 * 100).toFixed(3) + '" y1="' + (a.y1 * 100).toFixed(3) +
-    '" x2="' + (a.x2 * 100).toFixed(3) + '" y2="' + (a.y2 * 100).toFixed(3) +
-    '" marker-end="url(#qarrow)"/>';
+function pin(x, y, cls, label) {
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('class', 'quiz-map-pin ' + cls);
+  const c = document.createElementNS(SVG_NS, 'circle');
+  c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '1.5');
+  g.appendChild(c);
+  const t = document.createElementNS(SVG_NS, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', y - 2.1);
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = label;
+  g.appendChild(t);
+  return g;
 }
 
-function paintImage() {
+function paintPins() {
   if (!Q) return;
-  els.imagePins.innerHTML = '';
-  els.imageMk.innerHTML = '';
-  const ref = Q.revealed && Q.arrow;
-  if (ref) drawArrow();
-  if (Q.imageGuess) {
-    const cls = 'user' + (Q.result ? (Q.result.image ? ' hit' : ' miss') : '');
-    pin(els.imagePins, Q.imageGuess.x, Q.imageGuess.y, cls, 'you');
-  }
-  if (ref) pin(els.imagePins, Q.arrow.x2, Q.arrow.y2, 'ref', 'reference point');
-  els.imageStage.classList.toggle('revealed', !!Q.revealed);
-}
-
-function paintMap() {
-  if (!Q) return;
-  els.mapPins.innerHTML = '';
-  els.mapLines.innerHTML = '';
-  const rot = Q.ctx.mapRot || 0;
-  const s = Q.mapStart ? rotPoint(Q.mapStart.x, Q.mapStart.y, rot) : null;
-  const e = Q.mapEnd ? rotPoint(Q.mapEnd.x, Q.mapEnd.y, rot) : null;
-  if (s && e) {
-    els.mapLines.insertAdjacentHTML('beforeend',
-      '<line class="user-line" x1="' + s.x.toFixed(2) + '" y1="' + s.y.toFixed(2) +
-      '" x2="' + e.x.toFixed(2) + '" y2="' + e.y.toFixed(2) + '"/>');
-  }
-  if (s) pin(els.mapPins, s.x / 100, s.y / 100, 'user start' + (Q.result ? (Q.result.start ? ' hit' : ' miss') : ''), 'your start');
-  if (e) pin(els.mapPins, e.x / 100, e.y / 100, 'user end' + (Q.result ? (Q.result.end ? ' hit' : ' miss') : ''), 'your end');
+  const layer = ensurePinLayer();
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+  const solid = (x1, y1, x2, y2, cls) => {
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('class', cls);
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    layer.appendChild(line);
+  };
+  if (Q.mapStart && Q.mapEnd) solid(Q.mapStart.x, Q.mapStart.y, Q.mapEnd.x, Q.mapEnd.y, 'quiz-user-line');
   if (Q.revealed && Q.from && Q.to) {
-    const a = rotPoint(Q.from.x, Q.from.y, rot);
-    const b = rotPoint(Q.to.x, Q.to.y, rot);
-    els.mapLines.insertAdjacentHTML('beforeend',
-      '<line class="ref-line" x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) +
-      '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '"/>');
-    pin(els.mapPins, a.x / 100, a.y / 100, 'ref start', 'start');
-    pin(els.mapPins, b.x / 100, b.y / 100, 'ref end', 'end');
+    solid(Q.from.x, Q.from.y, Q.to.x, Q.to.y, 'quiz-ref-line');
+    layer.appendChild(pin(Q.from.x, Q.from.y, 'ref', 'start'));
+    layer.appendChild(pin(Q.to.x, Q.to.y, 'ref', 'end'));
   }
-  els.mapStage.classList.toggle('revealed', !!Q.revealed);
+  if (Q.mapStart) layer.appendChild(pin(Q.mapStart.x, Q.mapStart.y, 'user', 'your start'));
+  if (Q.mapEnd) layer.appendChild(pin(Q.mapEnd.x, Q.mapEnd.y, 'user', 'your end'));
 }
 
-function start(ctx) {
+function setHud(prompt, step, score) {
+  if (!hud) return;
+  const p = hud.querySelector('#quizPrompt');
+  const st = hud.querySelector('#quizStep');
+  const sc = hud.querySelector('#quizScore');
+  if (p) p.textContent = prompt;
+  if (st) st.textContent = step;
+  if (sc) sc.textContent = score;
+}
+
+function start() {
   const last = Q && Q.current ? Q.current.id : null;
   const pool = ctx.lineups.filter(l => !SESSION.ids.includes(l.id));
   const l = pickQuiz(pool.length ? pool : ctx.lineups, last);
   if (!l) {
     ctx.notify && ctx.notify('No quiz-ready lineups on ' + ctx.mapName + '.', true);
-    dialog.close();
+    exit();
     return;
   }
   SESSION.round++;
   SESSION.ids.push(l.id);
-  const arrow = arrowOf(l);
-  const from = fromOf(l);
-  const to = targetOf(l);
-  Q = { ctx, current: l, arrow, from, to, step: 0, imageGuess: null, mapStart: null, mapEnd: null, result: null, revealed: false, scored: false };
-  els.mapName.textContent = ctx.mapName;
-  els.round.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
-  els.prompt.textContent = 'Click the reference point on the screenshot.';
-  els.step.textContent = '1 of 3 · reference point';
-  els.score.textContent = SESSION.score + ' pts';
-  els.result.hidden = true;
-  els.result.textContent = '';
-  els.result.className = 'quiz-result';
-  els.meta.hidden = true;
-  els.meta.innerHTML = '';
-  els.reveal.hidden = false;
-  els.reveal.textContent = 'Reveal';
-  els.next.textContent = 'Next';
-  els.imagePins.innerHTML = '';
-  els.mapPins.innerHTML = '';
-  els.mapLines.innerHTML = '';
-  els.imageMk.innerHTML = '';
-  els.imageStage.classList.remove('revealed', 'locked');
-  els.mapStage.classList.remove('revealed');
-  els.mapStage.classList.add('locked');
-  Q.ar = l.ar || 0.5625;
-  els.imageStage.style.setProperty('--qar', String(1 / Q.ar));
-  els.img.onerror = () => {
-    if (!Q || Q.current !== l) return;
-    els.prompt.textContent = 'Could not load this screenshot.';
-    els.result.hidden = false;
-    els.result.className = 'quiz-result miss';
-    els.result.textContent = 'Image failed to load. Try the next lineup.';
-    els.reveal.hidden = true;
-    els.imageStage.classList.add('locked');
+  Q = {
+    current: l,
+    arrow: arrowOf(l),
+    from: fromOf(l),
+    to: targetOf(l),
+    step: 0,
+    imageGuess: null,
+    mapStart: null,
+    mapEnd: null,
+    result: null,
+    revealed: false,
+    scored: 0
   };
-  els.img.src = ctx.imageUrl(l);
-  els.img.alt = 'Reference lineup on ' + ctx.mapName;
-  els.map.setAttribute('viewBox', '0 0 100 100');
-  els.map.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  els.map.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-  if (ctx.mapBg) {
-    els.mapStage.style.backgroundImage = 'url("' + ctx.mapBg + '")';
-    els.mapStage.style.backgroundSize = '100% 100%';
-  } else {
-    els.mapStage.style.backgroundImage = '';
-  }
-  try {
-    const parsed = new DOMParser().parseFromString(
-      '<svg xmlns="http://www.w3.org/2000/svg">' + ctx.mapSvg + '</svg>', 'image/svg+xml');
-    const root = parsed.documentElement;
-    els.map.replaceChildren(...Array.from(root.childNodes).map(n => document.importNode(n, true)));
-  } catch (e) {
-    els.map.innerHTML = ctx.mapSvg;
+  ctx.show(l);
+  setHud('Click the reference point on the screenshot.', '1 of 3 · reference point',
+    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+  paintPins();
+}
+
+function evaluate() {
+  if (!Q) return;
+  Q.result = {
+    image: scoreImage(Q.arrow, Q.imageGuess).hit,
+    start: scoreMap(Q.from, Q.mapStart).hit,
+    end: scoreMap(Q.to, Q.mapEnd).hit
+  };
+  Q.revealed = true;
+  const pts = (Q.result.image ? 1 : 0) + (Q.result.start ? 1 : 0) + (Q.result.end ? 1 : 0);
+  SESSION.score += pts;
+  Q.scored = pts;
+  const misses = [];
+  if (!Q.result.image) misses.push('reference point');
+  if (!Q.result.start) misses.push('start');
+  if (!Q.result.end) misses.push('end');
+  setHud(misses.length ? 'Missed ' + misses.join(', ') + '. Reference shown.' : 'Perfect round. Reference shown.',
+    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts',
+    pts + ' / 3 this round');
+  paintPins();
+  if (hud) {
+    const nextBtn = hud.querySelector('#quizNext');
+    if (nextBtn) nextBtn.textContent = SESSION.round >= SESSION.total ? 'Finish' : 'Next';
   }
 }
 
+function next() {
+  if (!Q) return;
+  if (!Q.revealed) return;
+  if (SESSION.round >= SESSION.total) { exit(); return; }
+  start();
+}
+
 function onImageClick(e) {
-  if (!Q || Q.revealed || Q.step !== 0) return;
-  const r = els.imageStage.getBoundingClientRect();
+  if (!Q || Q.step !== 0 || Q.revealed) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const el = ctx.imgEl;
+  if (!el) return;
+  const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  Q.imageGuess = {
-    x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-    y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
-  };
+  const ar = Q.current.ar || 0.5625;
+  const boxAr = r.width / r.height;
+  let dw, dh;
+  if (boxAr > ar) { dh = r.height; dw = dh * ar; }
+  else { dw = r.width; dh = dw / ar; }
+  const x = (e.clientX - r.left - (r.width - dw) / 2) / dw;
+  const y = (e.clientY - r.top - (r.height - dh) / 2) / dh;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  Q.imageGuess = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
   Q.step = 1;
-  els.prompt.textContent = 'Click the starting point on the map.';
-  els.step.textContent = '2 of 3 · start point';
-  els.imageStage.classList.add('locked');
-  els.mapStage.classList.remove('locked');
-  paintImage();
-  paintMap();
+  setHud('Click the lineup start on the map.', '2 of 3 · start', 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
 }
 
 function onMapClick(e) {
   if (!Q || Q.step === 0) return;
-  const r = els.mapStage.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  const sx = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
-  const sy = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
-  const p = invRotPoint(sx, sy, Q.ctx.mapRot || 0);
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const p = ctx.toMap(e.clientX, e.clientY);
+  if (!p) return;
   const guess = { x: Math.max(0, Math.min(100, p.x)), y: Math.max(0, Math.min(100, p.y)) };
+  if (Q.revealed) {
+    /* Retarget: a new start clears the previous answer and its score. */
+    SESSION.score -= Q.scored || 0;
+    Q.mapStart = guess;
+    Q.mapEnd = null;
+    Q.result = null;
+    Q.revealed = false;
+    Q.scored = 0;
+    Q.step = 2;
+    setHud('Click the lineup end on the map.', '3 of 3 · end',
+      'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+    paintPins();
+    return;
+  }
   if (Q.step === 2) {
     Q.mapEnd = guess;
     Q.step = 3;
-    els.prompt.textContent = 'Answer locked. Click the map again to retarget.';
     evaluate();
     return;
   }
-  /* step 1 (first start) or step 3 (retarget after a completed pair) */
   Q.mapStart = guess;
   Q.mapEnd = null;
-  Q.result = null;
-  Q.revealed = false;
   Q.step = 2;
-  els.prompt.textContent = 'Now click the end point on the map.';
-  els.step.textContent = '3 of 3 · end point';
-  els.result.hidden = true;
-  els.result.textContent = '';
-  els.result.className = 'quiz-result';
-  els.meta.hidden = true;
-  els.meta.innerHTML = '';
-  els.reveal.hidden = false;
-  els.reveal.textContent = 'Reveal';
-  els.next.textContent = 'Next';
-  paintImage();
-  paintMap();
+  setHud('Click the lineup end on the map.', '3 of 3 · end',
+    'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
+  paintPins();
 }
 
-function metaHtml(l, ctx) {
-  const stance = STANCE[l.stance] || l.stance;
-  return '<span class="qbadge ' + esc(l.stance) + '">' + esc(stance) + '</span>' +
-    (l.time != null ? '<span class="qtime">' + esc(String(l.time)) + 's</span>' : '') +
-    (l.desc ? '<span class="qdesc">' + esc(l.desc) + '</span>' : '') +
-    '<span class="qmap">' + esc(ctx.mapName) + '</span>';
+function onKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); exit(); }
 }
 
-function showAnswer() {
-  const r = Q.result;
-  const pts = (r.image ? 1 : 0) + (r.start ? 1 : 0) + (r.end ? 1 : 0);
-  if (!Q.scored) {
-    Q.scored = true;
-    Q.points = pts;
-    SESSION.score += pts;
-  } else if (Q.points !== pts) {
-    SESSION.score += pts - Q.points;
-    Q.points = pts;
-  }
-  els.reveal.hidden = true;
-  els.next.textContent = 'Next lineup';
-  els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total + ' · complete';
-  els.score.textContent = pts + ' / 3 · ' + SESSION.score + (SESSION.score === 1 ? ' pt' : ' pts');
-  const hits = [], misses = [];
-  if (r.image) hits.push('reference point'); else misses.push('reference point');
-  if (r.start) hits.push('start'); else misses.push('start');
-  if (r.end) hits.push('end'); else misses.push('end');
-  els.result.hidden = false;
-  els.result.className = 'quiz-result ' + (hits.length === 3 ? 'good' : hits.length ? 'close' : 'miss');
-  els.result.textContent = hits.length === 3
-    ? 'Reference point, start and end all hit. Reference shown.'
-    : hits.length
-      ? hits.join(' and ') + ' hit; ' + misses.join(' and ') + ' missed. Reference shown.'
-      : 'Missed all three. Reference shown.';
-  els.meta.hidden = false;
-  els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
-  paintImage();
-  paintMap();
+function exit() {
+  document.body.classList.remove('quizmode');
+  if (hud) hud.hidden = true;
+  removePinLayer();
+  if (ctx) ctx.hide();
+  document.removeEventListener('keydown', onKey);
+  if (ctx && ctx.imgEl) ctx.imgEl.removeEventListener('click', onImageClick, true);
+  if (ctx && ctx.mapEl) ctx.mapEl.removeEventListener('click', onMapClick, true);
+  Q = null; SESSION = null;
 }
 
-function evaluate() {
-  Q.result = {
-    image: scoreImage(Q.arrow, Q.imageGuess).hit,
-    start: scoreMap(Q.from, Q.mapStart).hit,
-    end: scoreMap(Q.to, Q.mapEnd).hit
-  };
-  Q.revealed = true;
-  showAnswer();
-}
-
-function reveal() {
-  if (!Q || Q.result) return;
-  Q.result = {
-    image: scoreImage(Q.arrow, Q.imageGuess).hit,
-    start: scoreMap(Q.from, Q.mapStart).hit,
-    end: scoreMap(Q.to, Q.mapEnd).hit
-  };
-  Q.revealed = true;
-  showAnswer();
-}
-
-function finish() {
-  if (!Q || !SESSION) return;
-  SESSION.done = true;
-  const max = SESSION.total * 3;
-  els.prompt.textContent = 'Session complete.';
-  els.step.textContent = 'Round ' + SESSION.round + ' / ' + SESSION.total;
-  els.score.textContent = SESSION.score + ' / ' + max;
-  els.result.hidden = false;
-  const pct = max ? SESSION.score / max : 0;
-  els.result.className = 'quiz-result ' + (pct >= .75 ? 'good' : pct >= .4 ? 'close' : 'miss');
-  els.result.textContent = 'Session complete: ' + SESSION.score + ' of ' +
-    max + ' points over ' + SESSION.total + ' lineups.';
-  els.meta.hidden = false;
-  els.meta.innerHTML = metaHtml(Q.current, Q.ctx);
-  els.reveal.hidden = true;
-  els.next.textContent = 'Play again';
-  els.imageStage.classList.add('locked');
-  els.mapStage.classList.add('locked');
-}
-
-export function openQuiz(ctx) {
-  if (!ctx || !ctx.lineups || !ctx.lineups.length) return;
-  ensure();
-  if (dialog.open) dialog.close();
-  dialog.showModal();
-  SESSION = { total: Math.min(SESSION_SIZE, ctx.lineups.length), round: 0, score: 0, ids: [], done: false };
-  Q = null;
-  start(ctx);
+export function openQuiz(c) {
+  if (!c || !c.lineups || !c.lineups.length) return;
+  if (SESSION) exit();
+  ctx = c;
+  ensureHud();
+  hud.hidden = false;
+  document.body.classList.add('quizmode');
+  SESSION = { total: Math.min(SESSION_SIZE, c.lineups.length), round: 0, score: 0, ids: [] };
+  const el = c.imgEl;
+  if (el) el.addEventListener('click', onImageClick, true);
+  if (c.mapEl) c.mapEl.addEventListener('click', onMapClick, true);
+  document.addEventListener('keydown', onKey);
+  start();
 }
