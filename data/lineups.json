@@ -1165,42 +1165,6 @@
   ]
  },
  {
-  "id": "lmxakw7ad4gkw",
-  "map": "breeze",
-  "from": [
-   72.9,
-   85.2
-  ],
-  "to": [
-   83,
-   47
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796485183718,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmxakw7ad4gkw.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5148,
-    "y1": 0.5011,
-    "x2": 0.4989,
-    "y2": 0.4996
-   },
-   {
-    "k": "arrow",
-    "x1": 0.4989,
-    "y1": 0.5367,
-    "x2": 0.4997,
-    "y2": 0.4981
-   }
-  ]
- },
- {
   "id": "lmxakxip9hrwi",
   "map": "breeze",
   "from": [
@@ -1230,31 +1194,118 @@
   ]
  },
  {
-  "id": "lmxakyyolbgcj",
+  "id": "lmxbtgki7wygq",
   "map": "breeze",
   "from": [
-   30.6,
-   64.1
+   26,
+   67.3
   ],
   "to": [
-   14.2,
-   32.1
+   16.4,
+   31.6
   ],
   "stance": "walk",
   "time": null,
-  "created": 1796485312533,
-  "desc": "Stand in front of the lowest leak on the wall",
+  "created": 1796560037071,
+  "desc": "",
   "image": {
-   "src": "img/lineups/lmxakyyolbgcj.webp",
+   "src": "img/lineups/lmxbtgki7wygq.webp",
    "ar": 0.5625
   },
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5457,
-    "y1": 0.6319,
-    "x2": 0.4688,
-    "y2": 0.953
+    "x1": 0.5346,
+    "y1": 0.6617,
+    "x2": 0.4695,
+    "y2": 0.9118
+   }
+  ]
+ },
+ {
+  "id": "lmxbtikh5mqt3",
+  "map": "breeze",
+  "from": [
+   26.3,
+   67.4
+  ],
+  "to": [
+   11.9,
+   29.6
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796560130345,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxbtikh5mqt3.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5555,
+    "y1": 0.6575,
+    "x2": 0.4683,
+    "y2": 0.9036
+   }
+  ]
+ },
+ {
+  "id": "lmxbuh4a63bz2",
+  "map": "breeze",
+  "from": [
+   26,
+   67.2
+  ],
+  "to": [
+   15.9,
+   26.3
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796561742318,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxbuh4a63bz2.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5276,
+    "y1": 0.6451,
+    "x2": 0.4346,
+    "y2": 0.9325
+   }
+  ]
+ },
+ {
+  "id": "lmxbv0svg9h3c",
+  "map": "breeze",
+  "from": [
+   73.1,
+   84.7
+  ],
+  "to": [
+   83.2,
+   46.3
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796562660652,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxbv0svg9h3c.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5602,
+    "y1": 0.2709,
+    "x2": 0.4997,
+    "y2": 0.5004
    }
   ]
  },
