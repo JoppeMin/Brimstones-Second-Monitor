@@ -398,6 +398,9 @@ main:not(.page){
   position:absolute;inset:0;z-index:1;pointer-events:none;
 }
 #map .lab{pointer-events:auto}
+/* Canvas paints base/lines/spots/focus; the SVG keeps only labels + selftest probe. */
+#map .maproot>rect,#map .maproot>image,
+#map .lines,#map .spotlayer,#map .focus{display:none}
 /* brief map change cue (JS toggles .map-switch for ~260ms) */
 .mapbox.map-switch #map{opacity:.35}
 

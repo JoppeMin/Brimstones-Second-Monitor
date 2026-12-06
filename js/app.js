@@ -401,6 +401,7 @@ function clearHover() {
 }
 function applyVB() {
   MAIN_CAM.apply();
+  drawCanvas();
   const rz = $('#rz');
   if (rz) rz.style.visibility = MAIN_CAM.view.w < 99.9 ? 'visible' : 'hidden';
   geo.ready = false;
@@ -452,6 +453,128 @@ function setKeepRot(v) {
   syncKeepRot();
   if (!KEEP_ROT) applyRot(MAP_ORIENTATION[S.map] || 0, false);
   else { try { localStorage.setItem('bs_rot', String(S.rot)); } catch (e) { /* ignore */ } }
+}
+const mapImageCache = new Map();
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#ff7a45';
+}
+function mapBitmap(src) {
+  if (!src) return null;
+  let r = mapImageCache.get(src);
+  if (!r) {
+    r = { img: new Image(), ok: false };
+    mapImageCache.set(src, r);
+    r.img.onload = () => { r.ok = true; drawCanvas(); };
+    r.img.onerror = () => { r.err = true; drawCanvas(); };
+    r.img.src = src;
+  }
+  return r.ok ? r.img : null;
+}
+function drawCanvas() {
+  const cv = $('#mapCanvas');
+  if (!cv) return;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const c = MAIN_CAM.committed;
+  const u = pw / c.w;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, pw, ph);
+  ctx.setTransform(u, 0, 0, u, -c.x * u, -c.y * u);
+  const im = mapBitmap(mapImg[S.map]);
+  if (im) ctx.drawImage(im, 0, 0, 100, 100);
+  else { ctx.fillStyle = '#141b22'; ctx.fillRect(0, 0, 100, 100); }
+
+  const lock = activeFilter();
+  const lockIds = lock ? new Set(lock.cluster.items.map(l => l.id)) : null;
+  const hs = S.hoverSpot;
+  const hoverCluster = hs ? spotCluster(hs.kind, hs.ci) : null;
+  const hoverIds = hoverCluster ? new Set(hoverCluster.items.map(l => l.id)) : null;
+  const linesDim = !!hs && !lock;
+  const walk = cssVar('--walk'), jump = cssVar('--jump'), crouch = cssVar('--crouch');
+  for (const l of VIS) {
+    const isPin = l.id === S.sel;
+    const isHover = l.id === S.hover;
+    const inLock = !!lockIds && lockIds.has(l.id);
+    const inHover = !!hoverIds && hoverIds.has(l.id);
+    const on = isHover && (!lock || inLock);
+    const hot = lock ? inLock : (!!hs && inHover);
+    const dim = lock ? !inLock : (linesDim ? !(isPin || hot) : false);
+    const col = l.stance === 'jump' ? jump : l.stance === 'crouch' ? crouch : walk;
+    const w = isPin || on ? 0.36 : hot ? 0.3 : 0.16;
+    ctx.globalAlpha = dim ? (lock ? 0.12 : 0.18) : 1;
+    if (isPin || on) {
+      ctx.strokeStyle = col; ctx.lineWidth = 0.45; ctx.globalAlpha *= 0.18;
+      ctx.beginPath(); ctx.moveTo(l.from[0], l.from[1]); ctx.lineTo(l.to[0], l.to[1]); ctx.stroke();
+      ctx.globalAlpha = dim ? (lock ? 0.12 : 0.18) : 1;
+    }
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    if (isPin) ctx.setLineDash([1.1, 0.8]); else ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(l.from[0], l.from[1]); ctx.lineTo(l.to[0], l.to[1]); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const drawSpot = (k, c, i) => {
+    const locked = !!lock && lock.cluster === c;
+    const hov = !!hs && hs.kind === k && hs.ci === i;
+    const dim = lock ? !locked : (hs ? !hov : false);
+    ctx.globalAlpha = dim ? (lock ? 0.12 : 0.14) : 1;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    if (k === 'plant') {
+      ctx.fillStyle = cssVar('--plant');
+      ctx.strokeStyle = cssVar('--bg');
+      ctx.lineWidth = 0.1;
+      ctx.beginPath();
+      ctx.moveTo(0, -0.38); ctx.lineTo(0.38, 0); ctx.lineTo(0, 0.38); ctx.lineTo(-0.38, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = cssVar('--molly');
+      ctx.strokeStyle = cssVar('--bg');
+      ctx.lineWidth = 0.1;
+      ctx.beginPath(); ctx.arc(0, 0, 0.31, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    if (hov || locked) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.18; ctx.stroke();
+    }
+    if (c.n > 1) {
+      const s = String(c.n);
+      const w = 0.9 + (s.length - 1) * 0.46;
+      ctx.fillStyle = 'rgba(4,7,10,.86)';
+      ctx.strokeStyle = hov || locked ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)';
+      ctx.lineWidth = 0.06;
+      ctx.beginPath();
+      const rx = 0.72, ry = -1.7, rh = 1.35, rr = 0.67;
+      ctx.moveTo(rx + rr, ry);
+      ctx.arcTo(rx + w, ry, rx + w, ry + rh, rr);
+      ctx.arcTo(rx + w, ry + rh, rx, ry + rh, rr);
+      ctx.arcTo(rx, ry + rh, rx, ry, rr);
+      ctx.arcTo(rx, ry, rx + w, ry, rr);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 1px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s, rx + w / 2, ry + rh / 2 - 0.02);
+    }
+    ctx.restore();
+  };
+  mollyCache.forEach((c, i) => drawSpot('molly', c, i));
+  plantCache.forEach((c, i) => drawSpot('plant', c, i));
+  const pin = S.sel ? byId.get(S.sel) : null;
+  if (pin) {
+    const r = MAPS[S.map].ring || 4.5;
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = cssVar('--walk');
+    ctx.lineWidth = 0.16;
+    ctx.beginPath(); ctx.arc(pin.to[0], pin.to[1], r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 function drawMap() {
   if (DEBUG) dbgTick('drawMap');
@@ -572,6 +695,7 @@ function render() {
       }
     }
   }
+  drawCanvas();
   drawShot();
   if (DEBUG) dbgRender(performance.now() - rt0);
 }
