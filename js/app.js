@@ -2417,7 +2417,7 @@ if (DEBUG) {
 
 (async function boot() {
   MAIN_CAM.onChange = () => { geo.ready = false; scheduleRepick(); };
-  MAIN_CAM.onCommit = () => { geo.ready = false; scheduleRepick(); };
+  MAIN_CAM.onCommit = () => { geo.ready = false; scheduleRepick(); drawCanvas(); };
   loadKeepRot();
   buildMaps();
   restoreMap();
