@@ -229,12 +229,22 @@ function shotGeometry() {
   if (!el || !Q) return null;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return null;
-  const ar = parseFloat(el.dataset.ar) || Q.current.ar || 0.5625;
+  const ds = el.dataset || {};
+  const ox = parseFloat(ds.imgx);
+  const oy = parseFloat(ds.imgy);
+  const dw = parseFloat(ds.imgw);
+  const dh = parseFloat(ds.imgh);
+  if (Number.isFinite(ox) && Number.isFinite(oy) && dw > 0 && dh > 0) {
+    const sx = r.width / (el.clientWidth || r.width);
+    const sy = r.height / (el.clientHeight || r.height);
+    return { r, dw: dw * sx, dh: dh * sy, ox: ox * sx, oy: oy * sy };
+  }
+  const ar = parseFloat(ds.ar) || Q.current.ar || 0.5625;
   const boxAr = r.width / r.height;
-  let dw, dh;
-  if (boxAr > ar) { dh = r.height; dw = dh * ar; }
-  else { dw = r.width; dh = dw / ar; }
-  return { r, dw, dh, ox: (r.width - dw) / 2, oy: (r.height - dh) / 2 };
+  let w, h;
+  if (boxAr > ar) { h = r.height; w = h * ar; }
+  else { w = r.width; h = w / ar; }
+  return { r, dw: w, dh: h, ox: (r.width - w) / 2, oy: (r.height - h) / 2 };
 }
 
 function shotMarker(nx, ny, cls) {

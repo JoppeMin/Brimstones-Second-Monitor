@@ -845,6 +845,10 @@ function drawPanelImage(l) {
     ctx.drawImage(img, Math.round((cw - dw) / 2 * dpr), Math.round((ch - dh) / 2 * dpr),
       Math.round(dw * dpr), Math.round(dh * dpr));
     cv.dataset.ar = String(img.naturalWidth / img.naturalHeight);
+    cv.dataset.imgx = String((cw - dw) / 2);
+    cv.dataset.imgy = String((ch - dh) / 2);
+    cv.dataset.imgw = String(dw);
+    cv.dataset.imgh = String(dh);
     if (skel) skel.hidden = true;
     cv.classList.add('on');
     lastPanel = { src, w: cw, h: ch, rev };
