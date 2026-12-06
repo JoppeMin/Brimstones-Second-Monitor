@@ -57,10 +57,9 @@ const byId = new Map(), labelsById = new Map();
 const urlCache = new Map();
 const shotImgs = new Map();
 const SHOT_CACHE_MAX = 8;
-let panelToken = 0, detailToken = 0;
+let panelToken = 0;
 let shotKey = null;
 let lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-let lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
 let mkKey = '';
 let hoverTimer = 0;
 let labelsTimer = 0;
@@ -542,26 +541,6 @@ function drawCanvas() {
     if (hov || locked) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.18; ctx.stroke();
     }
-    if (c.n > 1) {
-      const s = String(c.n);
-      const w = 0.9 + (s.length - 1) * 0.46;
-      ctx.fillStyle = 'rgba(4,7,10,.86)';
-      ctx.strokeStyle = hov || locked ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)';
-      ctx.lineWidth = 0.06;
-      ctx.beginPath();
-      const rx = 0.72, ry = -1.7, rh = 1.35, rr = 0.67;
-      ctx.moveTo(rx + rr, ry);
-      ctx.arcTo(rx + w, ry, rx + w, ry + rh, rr);
-      ctx.arcTo(rx + w, ry + rh, rx, ry + rh, rr);
-      ctx.arcTo(rx, ry + rh, rx, ry, rr);
-      ctx.arcTo(rx, ry, rx + w, ry, rr);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = '800 1px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(s, rx + w / 2, ry + rh / 2 - 0.02);
-    }
     ctx.restore();
   };
   mollyCache.forEach((c, i) => drawSpot('molly', c, i));
@@ -749,15 +728,14 @@ function drawShot() {
   if (!l) {
     cv.hidden = true;
     mk.hidden = true;
+    mk.innerHTML = '';
     tm.hidden = true;
     dsc.hidden = true;
     empty.hidden = false;
     if (hint) hint.hidden = true;
     const skel = $('#shotSkel');
     if (skel) skel.hidden = true;
-    $('#detailBar').hidden = true;
     lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-    lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
     empty.innerHTML = VIS.length
       ? '<div><b>Hover a line or spot</b> to see its reference shot.</div>'
       : '<div><b>No lineups on ' + esc(MAPS[S.map].name) + ' yet.</b><br><br><button class="btn primary sm" data-add>+ Add one</button></div>';
@@ -781,12 +759,11 @@ function drawShot() {
     /* Hover preview is metadata only; no screenshot decode until the lineup is clicked. */
     cv.hidden = true;
     mk.hidden = true;
+    mk.innerHTML = '';
     const skel = $('#shotSkel');
     if (skel) skel.hidden = true;
     if (hint) hint.hidden = false;
-    $('#detailBar').hidden = true;
     lastPanel = { src: '', w: 0, h: 0, rev: 0 };
-    lastDetail = { src: '', u: -1, v: -1, w: 0, h: 0, rev: 0 };
     return;
   }
   if (hint) hint.hidden = true;
@@ -798,7 +775,6 @@ function drawShot() {
     mk.innerHTML = marksSvg(l.marks, l.ar);
   }
   drawPanelImage(l);
-  drawDetail(l);
 }
 /* draw the screenshot into a canvas so switching previews doesn't re-decode an <img> */
 function drawPanelImage(l) {
@@ -838,42 +814,6 @@ function drawPanelImage(l) {
     if (skel) skel.hidden = true;
     cv.classList.add('on');
     lastPanel = { src, w: cw, h: ch, rev };
-  });
-}
-function drawDetail(l) {
-  const bar = $('#detailBar'), box = $('#detail'), cv = $('#detailCv');
-  const arrow = l && (l.marks || []).find(m => m.k === 'arrow');
-  if (!arrow) { bar.hidden = true; lastDetail.src = ''; return; }
-  bar.hidden = false;
-  const u = clamp(+arrow.x2, 0, 1), v = clamp(+arrow.y2, 0, 1);
-  const src = imgUrl(l);
-  if (!src) { bar.hidden = true; lastDetail.src = ''; return; }
-  const cw = box.clientWidth, ch = box.clientHeight;
-  if (!cw || !ch) return;
-  const rev = l.rev || 0;
-  if (lastDetail.src === src && lastDetail.u === u && lastDetail.v === v &&
-      lastDetail.w === cw && lastDetail.h === ch && lastDetail.rev === rev) return;
-  const token = ++detailToken;
-  getShotImg(src, img => {
-    if (token !== detailToken) return;
-    if (!img) { bar.hidden = true; lastDetail.src = ''; return; }
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!iw || !ih || !cv.getContext) { lastDetail.src = ''; return; }
-    const ctx = cv.getContext('2d');
-    if (!ctx) { lastDetail.src = ''; return; }
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(ch * dpr));
-    if (cv.width !== W) cv.width = W;
-    if (cv.height !== H) cv.height = H;
-    let sw = iw / 10;
-    let sh = sw * (ch / cw);
-    if (sh > ih) { sh = ih; sw = sh * (cw / ch); }
-    if (sw > iw) { sw = iw; sh = sw * (ch / cw); }
-    const sx = clamp(u * iw - sw / 2, 0, Math.max(0, iw - sw));
-    const sy = clamp(v * ih - sh / 2, 0, Math.max(0, ih - sh));
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-    lastDetail = { src, u, v, w: cw, h: ch, rev };
   });
 }
 function spotCluster(kind, ci) {
@@ -956,6 +896,14 @@ function setMap(id) {
   S.hover = null; S.hoverSpot = null; S.labelsFaint = false;
   S.sel = null; S.preview = null;
   S.filter = null; S.selLabel = null;
+  shotKey = null;
+  mkKey = '';
+  const mk = $('#shotMk');
+  if (mk) { mk.hidden = true; mk.innerHTML = ''; }
+  const shot = $('#shotCv');
+  if (shot) shot.hidden = true;
+  const detail = $('#detailBar');
+  if (detail) detail.hidden = true;
   const auto = MAP_ORIENTATION[id];
   if (!KEEP_ROT) applyRot(auto || 0, false);
   resetVB();
@@ -2160,7 +2108,7 @@ function bindUI() {
   $('#lb').addEventListener('click', () => { $('#lb').hidden = true; });
   window.addEventListener('resize', () => {
     const l = preview();
-    if (l) { drawPanelImage(l); drawDetail(l); }
+    if (l) drawPanelImage(l);
   });
   $('#shotEmpty').addEventListener('click', e => {
     if (e.target.closest('[data-add]')) openAdd();
