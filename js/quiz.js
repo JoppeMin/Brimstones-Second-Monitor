@@ -99,6 +99,8 @@ function pin(x, y, cls, label) {
   const t = document.createElementNS(SVG_NS, 'text');
   t.setAttribute('x', x); t.setAttribute('y', y - 2.1);
   t.setAttribute('text-anchor', 'middle');
+  const rot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rot')) || 0;
+  t.setAttribute('transform', 'rotate(' + (-rot) + ' ' + x + ' ' + y + ')');
   t.textContent = label;
   g.appendChild(t);
   return g;
@@ -137,8 +139,7 @@ function setHud(prompt, step, score) {
 
 function start() {
   document.querySelectorAll('.quiz-shot-marker,.quiz-feedback').forEach(n => n.remove());
-  const last = Q && Q.current ? Q.current.id : null;
-  const pool = ctx.lineups.filter(l => !SESSION.ids.includes(l.id));
+  const last = Q && Q.current ? Q.current.id : null;  const pool = ctx.lineups.filter(l => !SESSION.ids.includes(l.id));
   const l = pickQuiz(pool.length ? pool : ctx.lineups, last);
   if (!l) {
     ctx.notify && ctx.notify('No quiz-ready lineups on ' + ctx.mapName + '.', true);
@@ -188,6 +189,7 @@ function evaluate() {
   fb.textContent = pts === 3 ? 'CORRECT · 3 / 3' : 'MISSED · ' + pts + ' / 3';
   document.body.appendChild(fb);
   setTimeout(() => fb.remove(), 1900);
+  if (Q.arrow) shotMarker(Q.arrow.x2, Q.arrow.y2, 'ref');
   paintPins();
   if (hud) {
     const nextBtn = hud.querySelector('#quizNext');
@@ -222,32 +224,47 @@ function updatePrompt() {
     'Round ' + SESSION.round + ' / ' + SESSION.total + ' · ' + SESSION.score + ' pts');
 }
 
-function onImageClick(e) {
-  if (!Q || Q.revealed) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  const el = ctx.imgEl;
-  if (!el) return;
+function shotGeometry() {
+  const el = ctx && ctx.imgEl;
+  if (!el || !Q) return null;
   const r = el.getBoundingClientRect();
-  if (!r.width || !r.height) return;
+  if (!r.width || !r.height) return null;
   const ar = Q.current.ar || 0.5625;
   const boxAr = r.width / r.height;
   let dw, dh;
   if (boxAr > ar) { dh = r.height; dw = dh * ar; }
   else { dw = r.width; dh = dw / ar; }
-  const x = (e.clientX - r.left - (r.width - dw) / 2) / dw;
-  const y = (e.clientY - r.top - (r.height - dh) / 2) / dh;
+  return { r, dw, dh, ox: (r.width - dw) / 2, oy: (r.height - dh) / 2 };
+}
+
+function shotMarker(nx, ny, cls) {
+  const g = shotGeometry();
+  if (!g) return;
+  const host = ctx.imgEl.parentElement;
+  if (!host) return;
+  const m = document.createElement('div');
+  m.className = 'quiz-shot-marker ' + (cls || '');
+  m.style.left = (g.ox + nx * g.dw) + 'px';
+  m.style.top = (g.oy + ny * g.dh) + 'px';
+  host.appendChild(m);
+}
+
+function clearShotMarkers() {
+  document.querySelectorAll('.quiz-shot-marker').forEach(n => n.remove());
+}
+
+function onImageClick(e) {
+  if (!Q || Q.revealed) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const g = shotGeometry();
+  if (!g) return;
+  const x = (e.clientX - g.r.left - g.ox) / g.dw;
+  const y = (e.clientY - g.r.top - g.oy) / g.dh;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   Q.imageGuess = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
-  const host = el.parentElement;
-  if (host) {
-    host.querySelectorAll('.quiz-shot-marker').forEach(n => n.remove());
-    const marker = document.createElement('div');
-    marker.className = 'quiz-shot-marker';
-    marker.style.left = (e.clientX - r.left) + 'px';
-    marker.style.top = (e.clientY - r.top) + 'px';
-    host.appendChild(marker);
-  }
+  clearShotMarkers();
+  shotMarker(Q.imageGuess.x, Q.imageGuess.y, 'user');
   if (Q.mapStart && Q.mapEnd) evaluate();
   else updatePrompt();
 }

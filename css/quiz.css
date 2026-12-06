@@ -196,3 +196,9 @@ body.quizmode #detailBar{display:none}
 }
 .quiz-feedback.good{background:#1f7a3a;color:#eaffef;border:1px solid #57d77f}
 .quiz-feedback.bad{background:#7a2222;color:#ffecec;border:1px solid #ff6b6b}
+
+.quiz-shot-marker.ref{
+  border-color:#fff;background:rgba(255,255,255,.14);
+  border-style:dashed;box-shadow:0 0 0 2px rgba(6,10,14,.75);
+}
+.quiz-shot-marker.ref::before,.quiz-shot-marker.ref::after{background:#fff}
