@@ -366,7 +366,7 @@ main:not(.page){
   flex:1;
   min-height:0;
   display:grid;
-  grid-template-columns:minmax(0,1fr) clamp(520px,45vw,920px);
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   grid-template-rows:minmax(0,1fr);
   gap:10px;
   padding:10px;
