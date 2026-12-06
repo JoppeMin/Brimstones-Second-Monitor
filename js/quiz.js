@@ -229,7 +229,7 @@ function shotGeometry() {
   if (!el || !Q) return null;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return null;
-  const ar = Q.current.ar || 0.5625;
+  const ar = parseFloat(el.dataset.ar) || Q.current.ar || 0.5625;
   const boxAr = r.width / r.height;
   let dw, dh;
   if (boxAr > ar) { dh = r.height; dw = dh * ar; }
