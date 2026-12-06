@@ -244,8 +244,10 @@ function shotMarker(nx, ny, cls) {
   if (!host) return;
   const m = document.createElement('div');
   m.className = 'quiz-shot-marker ' + (cls || '');
-  m.style.left = (g.ox + nx * g.dw) + 'px';
-  m.style.top = (g.oy + ny * g.dh) + 'px';
+  const cx = Math.max(0, Math.min(1, nx));
+  const cy = Math.max(0, Math.min(1, ny));
+  m.style.left = (g.ox + cx * g.dw) + 'px';
+  m.style.top = (g.oy + cy * g.dh) + 'px';
   host.appendChild(m);
 }
 
@@ -313,6 +315,8 @@ function onKey(e) {
 function exit() {
   document.body.classList.remove('quizmode');
   if (hud) hud.hidden = true;
+  clearShotMarkers();
+  document.querySelectorAll('.quiz-feedback').forEach(n => n.remove());
   removePinLayer();
   if (ctx) ctx.hide();
   document.removeEventListener('keydown', onKey);
