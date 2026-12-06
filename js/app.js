@@ -481,6 +481,11 @@ function drawCanvas() {
   const ctx = cv.getContext('2d');
   if (!ctx) return;
   const c = MAIN_CAM.committed;
+  const labelSvg = $('#map');
+  if (labelSvg) {
+    const vb = c.x + ' ' + c.y + ' ' + c.w + ' ' + c.w;
+    if (labelSvg.getAttribute('viewBox') !== vb) labelSvg.setAttribute('viewBox', vb);
+  }
   const u = pw / c.w;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, pw, ph);
@@ -2008,7 +2013,7 @@ function bindUI() {
     pointerActive = true;
     lastClient = { x: e.clientX, y: e.clientY };
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
-    zoomAt(e.clientX, e.clientY, Math.exp(-dy * 0.0016));
+    zoomAt(e.clientX, e.clientY, Math.exp(dy * 0.004));
   }, { passive: false });
   svg.addEventListener('dblclick', e => {
     e.preventDefault();
