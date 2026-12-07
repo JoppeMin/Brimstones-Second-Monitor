@@ -261,35 +261,6 @@
   ]
  },
  {
-  "id": "lmx9lrcvo3mad",
-  "map": "ascent",
-  "from": [
-   48,
-   73.6
-  ],
-  "to": [
-   28.1,
-   79.1
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426171124,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9lrcvo3mad.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.641,
-    "y1": 0.336,
-    "x2": 0.4995,
-    "y2": 0.499
-   }
-  ]
- },
- {
   "id": "lmx9lsc0yw34t",
   "map": "ascent",
   "from": [
@@ -311,75 +282,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5346,
-    "y1": 0.3864,
-    "x2": 0.4984,
-    "y2": 0.497
-   }
-  ]
- },
- {
-  "id": "lmx9ltdfuhcyb",
-  "map": "ascent",
-  "from": [
-   49.6,
-   55.8
-  ],
-  "to": [
-   28.8,
-   80.3
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426265162,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9ltdfuhcyb.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.6138,
-    "y1": 0.334,
-    "x2": 0.4486,
-    "y2": 0.8733
-   },
-   {
-    "k": "arrow",
-    "x1": 0.5821,
-    "y1": 0.3381,
-    "x2": 0.5006,
-    "y2": 0.499
-   }
-  ]
- },
- {
-  "id": "lmx9luhzdueby",
-  "map": "ascent",
-  "from": [
-   57.1,
-   78
-  ],
-  "to": [
-   33,
-   84.9
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426317705,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9luhzdueby.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5787,
-    "y1": 0.5453,
-    "x2": 0.4633,
-    "y2": 0.8914
+    "x1": 0.623,
+    "y1": 0.2482,
+    "x2": 0.4974,
+    "y2": 0.5045
    }
   ]
  },
@@ -387,12 +293,12 @@
   "id": "lmx9lvfvpf11a",
   "map": "ascent",
   "from": [
-   42.8,
-   44.5
+   42.7,
+   44.3
   ],
   "to": [
-   33.3,
-   85.1
+   33,
+   84.4
   ],
   "stance": "walk",
   "time": null,
@@ -413,44 +319,15 @@
   ]
  },
  {
-  "id": "lmx9lwlcistg8",
-  "map": "ascent",
-  "from": [
-   48.2,
-   77.7
-  ],
-  "to": [
-   22.1,
-   73.6
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426415378,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9lwlcistg8.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.6432,
-    "y1": 0.2354,
-    "x2": 0.4995,
-    "y2": 0.499
-   }
-  ]
- },
- {
   "id": "lmx9lx822pxk5",
   "map": "ascent",
   "from": [
-   42.8,
-   44.2
+   42.9,
+   44.3
   ],
   "to": [
-   22,
-   73.5
+   21.7,
+   74.4
   ],
   "stance": "walk",
   "time": null,
@@ -528,10 +405,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5821,
-    "y1": 0.6238,
-    "x2": 0.3592,
-    "y2": 0.9216
+    "x1": 0.4764,
+    "y1": 0.7113,
+    "x2": 0.3753,
+    "y2": 0.9242
    }
   ]
  },
@@ -557,68 +434,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5402,
-    "y1": 0.7324,
-    "x2": 0.5323,
-    "y2": 0.9477
-   }
-  ]
- },
- {
-  "id": "lmx9m337idvtw",
-  "map": "ascent",
-  "from": [
-   28.1,
-   37
-  ],
-  "to": [
-   34,
-   19.1
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426718462,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9m337idvtw.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5595,
-    "y1": 0.7465,
-    "x2": 0.4814,
-    "y2": 0.8753
-   }
-  ]
- },
- {
-  "id": "lmx9m40xobx14",
-  "map": "ascent",
-  "from": [
-   13.4,
-   36.9
-  ],
-  "to": [
-   34.2,
-   19
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426762172,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9m40xobx14.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.4225,
-    "y1": 0.6902,
-    "x2": 0.3693,
-    "y2": 0.9296
+    "x1": 0.5462,
+    "y1": 0.734,
+    "x2": 0.5276,
+    "y2": 0.949
    }
   ]
  },
@@ -644,39 +463,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.4837,
-    "y1": 0.2475,
-    "x2": 0.4995,
-    "y2": 0.501
-   }
-  ]
- },
- {
-  "id": "lmx9m61tvayzo",
-  "map": "ascent",
-  "from": [
-   68.6,
-   46.2
-  ],
-  "to": [
-   31.8,
-   12.8
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796426856643,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9m61tvayzo.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.7089,
-    "y1": 0.489,
-    "x2": 0.5991,
-    "y2": 0.9296
+    "x1": 0.5102,
+    "y1": 0.3309,
+    "x2": 0.4985,
+    "y2": 0.4963
    }
   ]
  },
@@ -702,10 +492,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.4452,
-    "y1": 0.7324,
-    "x2": 0.3693,
-    "y2": 0.9276
+    "x1": 0.4264,
+    "y1": 0.763,
+    "x2": 0.3846,
+    "y2": 0.9304
    }
   ]
  },
@@ -713,12 +503,12 @@
   "id": "lmx9m83z3315h",
   "map": "ascent",
   "from": [
-   50.5,
-   9.2
+   50.6,
+   4.9
   ],
   "to": [
-   35.7,
-   8.7
+   33.3,
+   9.7
   ],
   "stance": "walk",
   "time": null,
@@ -731,39 +521,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.4293,
-    "y1": 0.336,
-    "x2": 0.4746,
-    "y2": 0.8069
-   }
-  ]
- },
- {
-  "id": "lmx9ma8480juu",
-  "map": "ascent",
-  "from": [
-   61.6,
-   24.4
-  ],
-  "to": [
-   34.6,
-   9.8
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796427051416,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9ma8480juu.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5029,
-    "y1": 0.6157,
-    "x2": 0.4655,
-    "y2": 0.8833
+    "x1": 0.5218,
+    "y1": 0.5335,
+    "x2": 0.4602,
+    "y2": 0.8105
    }
   ]
  },
@@ -789,10 +550,242 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5108,
-    "y1": 0.7002,
-    "x2": 0.4655,
-    "y2": 0.8853
+    "x1": 0.5148,
+    "y1": 0.6885,
+    "x2": 0.4683,
+    "y2": 0.887
+   }
+  ]
+ },
+ {
+  "id": "lmxd9n8knr173",
+  "map": "ascent",
+  "from": [
+   50.5,
+   4.9
+  ],
+  "to": [
+   32,
+   12.9
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796647688231,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxd9n8knr173.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.516,
+    "y1": 0.6141,
+    "x2": 0.4683,
+    "y2": 0.8105
+   }
+  ]
+ },
+ {
+  "id": "lmxd9w6siqhe1",
+  "map": "ascent",
+  "from": [
+   56.6,
+   30
+  ],
+  "to": [
+   33.3,
+   9.9
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796648105826,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxd9w6siqhe1.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4683,
+    "y1": 0.6637,
+    "x2": 0.2787,
+    "y2": 0.9738
+   }
+  ]
+ },
+ {
+  "id": "lmxda3o3prmtj",
+  "map": "ascent",
+  "from": [
+   54.1,
+   78
+  ],
+  "to": [
+   21.8,
+   74.7
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796648454853,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxda3o3prmtj.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4985,
+    "y1": 0.5872,
+    "x2": 0.4683,
+    "y2": 0.8064
+   }
+  ]
+ },
+ {
+  "id": "lmxdabgrso9m5",
+  "map": "ascent",
+  "from": [
+   53.8,
+   77.9
+  ],
+  "to": [
+   32.7,
+   84.4
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796648818600,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdabgrso9m5.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.559,
+    "y1": 0.5728,
+    "x2": 0.4706,
+    "y2": 0.887
+   }
+  ]
+ },
+ {
+  "id": "lmxdas72rymld",
+  "map": "ascent",
+  "from": [
+   42.7,
+   44.3
+  ],
+  "to": [
+   28.2,
+   79.7
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796649599187,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdas72rymld.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.4043,
+    "y1": 0.734,
+    "x2": 0.4357,
+    "y2": 0.9304
+   }
+  ]
+ },
+ {
+  "id": "lmxdaw5njbb43",
+  "map": "ascent",
+  "from": [
+   13.2,
+   37
+  ],
+  "to": [
+   33.6,
+   19
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796649783967,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdaw5njbb43.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5392,
+    "y1": 0.5893,
+    "x2": 0.4671,
+    "y2": 0.8064
+   }
+  ]
+ },
+ {
+  "id": "lmxdbfdnhaf5l",
+  "map": "ascent",
+  "from": [
+   13.2,
+   36.9
+  ],
+  "to": [
+   33.6,
+   9.4
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796650680797,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdbfdnhaf5l.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5427,
+    "y1": 0.6451,
+    "x2": 0.4822,
+    "y2": 0.8746
+   }
+  ]
+ },
+ {
+  "id": "lmxdbmwni0muv",
+  "map": "ascent",
+  "from": [
+   13.2,
+   36.8
+  ],
+  "to": [
+   32,
+   13.2
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796651032014,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdbmwni0muv.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5462,
+    "y1": 0.7258,
+    "x2": 0.4671,
+    "y2": 0.9098
    }
   ]
  },
