@@ -224,10 +224,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.5567,
-    "y1": 0.4177,
-    "x2": 0.495,
-    "y2": 0.5025
+    "x1": 0.595,
+    "y1": 0.3185,
+    "x2": 0.4985,
+    "y2": 0.5004
    }
   ]
  },
@@ -819,27 +819,6 @@
   ]
  },
  {
-  "id": "lmxakmed82uw8",
-  "map": "bind",
-  "from": [
-   50.7,
-   52
-  ],
-  "to": [
-   69.4,
-   34.4
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796484726333,
-  "desc": "Stand on the curry",
-  "image": {
-   "src": "img/lineups/lmxakmed82uw8.webp",
-   "ar": 0.5625
-  },
-  "marks": []
- },
- {
   "id": "lmxaknf5t70s3",
   "map": "bind",
   "from": [
@@ -872,17 +851,17 @@
   "id": "lmxakozl5ybgq",
   "map": "bind",
   "from": [
-   87.2,
-   57.7
+   78.4,
+   56.9
   ],
   "to": [
-   75.1,
-   33.1
+   75.3,
+   33.8
   ],
   "stance": "walk",
   "time": null,
   "created": 1796484847145,
-  "desc": "stand in front of the crate",
+  "desc": "Stand behind crate.",
   "image": {
    "src": "img/lineups/lmxakozl5ybgq.webp",
    "ar": 0.5625
@@ -890,10 +869,10 @@
   "marks": [
    {
     "k": "arrow",
-    "x1": 0.4487,
-    "y1": 0.5344,
-    "x2": 0.4788,
-    "y2": 0.8094
+    "x1": 0.5613,
+    "y1": 0.3681,
+    "x2": 0.4985,
+    "y2": 0.4983
    }
   ]
  },
@@ -1010,6 +989,64 @@
     "y1": 0.6527,
     "x2": 0.4696,
     "y2": 0.8445
+   }
+  ]
+ },
+ {
+  "id": "lmxddzy7qikf1",
+  "map": "bind",
+  "from": [
+   20,
+   28.4
+  ],
+  "to": [
+   28.8,
+   30.6
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796654999798,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxddzy7qikf1.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5962,
+    "y1": 0.3805,
+    "x2": 0.4974,
+    "y2": 0.4942
+   }
+  ]
+ },
+ {
+  "id": "lmxdeigup3p9y",
+  "map": "bind",
+  "from": [
+   57.5,
+   54.4
+  ],
+  "to": [
+   69.4,
+   35.1
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796655863761,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdeigup3p9y.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.552,
+    "y1": 0.5769,
+    "x2": 0.4288,
+    "y2": 0.9325
    }
   ]
  },
@@ -1391,151 +1428,6 @@
   ]
  },
  {
-  "id": "lmx9k3i2bjiiq",
-  "map": "fracture",
-  "from": [
-   64.8,
-   71.4
-  ],
-  "to": [
-   84.1,
-   45.1
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796423378484,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9k3i2bjiiq.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5425,
-    "y1": 0.6258,
-    "x2": 0.4769,
-    "y2": 0.8049
-   }
-  ]
- },
- {
-  "id": "lmx9k4gnagifu",
-  "map": "fracture",
-  "from": [
-   66.4,
-   91.5
-  ],
-  "to": [
-   85.7,
-   52.9
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796423423302,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9k4gnagifu.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5651,
-    "y1": 0.4809,
-    "x2": 0.4689,
-    "y2": 0.8833
-   }
-  ]
- },
- {
-  "id": "lmx9k5wdw7y19",
-  "map": "fracture",
-  "from": [
-   64.8,
-   71.5
-  ],
-  "to": [
-   88.5,
-   53.1
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796423490357,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9k5wdw7y19.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.4803,
-    "y1": 0.6761,
-    "x2": 0.3852,
-    "y2": 0.9276
-   }
-  ]
- },
- {
-  "id": "lmx9k7a12t4d8",
-  "map": "fracture",
-  "from": [
-   65,
-   92.2
-  ],
-  "to": [
-   88.2,
-   52
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796423554694,
-  "desc": "Lands on top of the platform.",
-  "image": {
-   "src": "img/lineups/lmx9k7a12t4d8.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5108,
-    "y1": 0.6721,
-    "x2": 0.375,
-    "y2": 0.9256
-   }
-  ]
- },
- {
-  "id": "lmx9k8tb9lgmf",
-  "map": "fracture",
-  "from": [
-   42.5,
-   86
-  ],
-  "to": [
-   15.4,
-   53
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796423626342,
-  "desc": "",
-  "image": {
-   "src": "img/lineups/lmx9k8tb9lgmf.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5448,
-    "y1": 0.7598,
-    "x2": 0.4678,
-    "y2": 0.9107
-   }
-  ]
- },
- {
   "id": "lmx9kb4ux2s0m",
   "map": "fracture",
   "from": [
@@ -1652,35 +1544,6 @@
   ]
  },
  {
-  "id": "lmxalbe9ewhtb",
-  "map": "fracture",
-  "from": [
-   65.2,
-   19.8
-  ],
-  "to": [
-   87.1,
-   53.1
-  ],
-  "stance": "walk",
-  "time": null,
-  "created": 1796485892595,
-  "desc": "Lands on top of platform",
-  "image": {
-   "src": "img/lineups/lmxalbe9ewhtb.webp",
-   "ar": 0.5625
-  },
-  "marks": [
-   {
-    "k": "arrow",
-    "x1": 0.5532,
-    "y1": 0.6557,
-    "x2": 0.4688,
-    "y2": 0.9114
-   }
-  ]
- },
- {
   "id": "lmxalcpes9nrz",
   "map": "fracture",
   "from": [
@@ -1735,6 +1598,64 @@
     "y1": 0.4743,
     "x2": 0.4688,
     "y2": 0.8088
+   }
+  ]
+ },
+ {
+  "id": "lmxdfdix7hh0j",
+  "map": "fracture",
+  "from": [
+   65.1,
+   19.6
+  ],
+  "to": [
+   88.1,
+   53.2
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796657312779,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdfdix7hh0j.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5067,
+    "y1": 0.669,
+    "x2": 0.47,
+    "y2": 0.8858
+   }
+  ]
+ },
+ {
+  "id": "lmxdflu8d4kej",
+  "map": "fracture",
+  "from": [
+   53.5,
+   74.6
+  ],
+  "to": [
+   88.1,
+   53.4
+  ],
+  "stance": "walk",
+  "time": null,
+  "created": 1796657700685,
+  "desc": "",
+  "image": {
+   "src": "img/lineups/lmxdflu8d4kej.webp",
+   "ar": 0.5625
+  },
+  "marks": [
+   {
+    "k": "arrow",
+    "x1": 0.5587,
+    "y1": 0.6568,
+    "x2": 0.4589,
+    "y2": 0.81
    }
   ]
  },
